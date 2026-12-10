@@ -1,0 +1,38 @@
+{
+  "defaultProfile": "reply",
+  "profiles": {
+    "reply": {
+      "maxRetries": 1,
+      "rules": {
+        "redundant-introduction": true,
+        "redundant-summary": true,
+        "unsolicited-offer": true,
+        "empty-emphasis": true,
+        "duplicate-sentence": true
+      }
+    },
+    "github": {
+      "maxRetries": 0,
+      "rules": {
+        "redundant-introduction": true,
+        "redundant-summary": true,
+        "unsolicited-offer": true,
+        "empty-emphasis": true,
+        "duplicate-sentence": true,
+        "unclosed-code-fence": true,
+        "required-headings": { "headings": [] }
+      }
+    },
+    "document": {
+      "maxRetries": 0,
+      "technicalWritingPreset": true,
+      "rules": {
+        "redundant-introduction": true,
+        "redundant-summary": true,
+        "empty-emphasis": true,
+        "duplicate-sentence": true,
+        "unclosed-code-fence": true
+      }
+    }
+  }
+}

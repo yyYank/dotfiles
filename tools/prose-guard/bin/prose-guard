@@ -1,0 +1,10 @@
+#!/bin/sh
+# prose-guard の起動スクリプト。Node のTypeScript実行(型除去)で src/cli.ts を直接動かす。
+set -eu
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case "$link" in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+root=$(cd "$(dirname "$self")/.." && pwd)
+exec node --disable-warning=ExperimentalWarning "$root/src/cli.ts" "$@"
