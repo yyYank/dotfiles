@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "smol-toml";
 import type { TxtNode } from "@textlint/ast-node-types";
-import type { TextlintFixableRuleModule } from "@textlint/types";
+import type { TextlintFixableRuleModule, TextlintRuleContext } from "@textlint/types";
 import { ConfigError } from "../core/config.ts";
 import { isInside } from "./sentences.ts";
 
@@ -35,26 +35,33 @@ export function loadDict(path: string = BUNDLED_DICT): Word[] {
   });
 }
 
+// 引用以外の Str ノードで、語の出現位置ごとに onHit を呼ぶ
+function eachHit(context: TextlintRuleContext, terms: string[], onHit: (node: TxtNode, term: string, at: number) => void) {
+  const { Syntax, getSource } = context;
+  return {
+    [Syntax.Str](node: TxtNode) {
+      if (isInside(node, "BlockQuote")) return;
+      const text = getSource(node);
+      for (const term of terms) {
+        for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + term.length)) onHit(node, term, at);
+      }
+    },
+  };
+}
+
 function createLoanwordRule(fix: boolean): TextlintFixableRuleModule<{ words?: Word[] }> {
   const reporter: TextlintFixableRuleModule<{ words?: Word[] }>["linter"] = (context, options = {}) => {
-    const { Syntax, RuleError, report, fixer, locator, getSource } = context;
-    const words = (options.words ?? []).filter((w) => w.fix === fix);
-    return {
-      [Syntax.Str](node: TxtNode) {
-        if (isInside(node, "BlockQuote")) return;
-        const text = getSource(node);
-        for (const w of words) {
-          for (let at = text.indexOf(w.from); at >= 0; at = text.indexOf(w.from, at + w.from.length)) {
-            const padding = locator.range([at, at + w.from.length]);
-            if (fix) {
-              report(node, new RuleError(`「${w.from}」は「${w.to}」と書いてください`, { padding, fix: fixer.replaceTextRange([at, at + w.from.length], w.to) }));
-            } else {
-              report(node, new RuleError(`「${w.from}」は無理な訳語かもしれません。「${w.to}」で通じるか確認してください`, { padding }));
-            }
-          }
-        }
-      },
-    };
+    const { RuleError, report, fixer, locator } = context;
+    const words = new Map((options.words ?? []).filter((w) => w.fix === fix).map((w) => [w.from, w.to]));
+    return eachHit(context, [...words.keys()], (node, from, at) => {
+      const to = words.get(from)!;
+      const padding = locator.range([at, at + from.length]);
+      if (fix) {
+        report(node, new RuleError(`「${from}」は「${to}」と書いてください`, { padding, fix: fixer.replaceTextRange([at, at + from.length], to) }));
+      } else {
+        report(node, new RuleError(`「${from}」は無理な訳語かもしれません。「${to}」で通じるか確認してください`, { padding }));
+      }
+    });
   };
   return { linter: reporter, fixer: reporter };
 }
