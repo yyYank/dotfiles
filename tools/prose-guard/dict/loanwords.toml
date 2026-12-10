@@ -153,12 +153,8 @@ hint = "初出で「フットガン（うっかり自滅する設計）」のよ
 gloss = true
 
 [[vague]]
-word = "ハッピーパス"
-hint = "「正常に進む場合」と書いてください"
-
-[[vague]]
 word = "リーキー"
-hint = "「内部事情が表に漏れる」と書いてください（leaky abstraction）"
+hint = "英語のまま「leaky」と書いてください（leaky abstraction など）"
 
 [[vague]]
 word = "ローハンギングフルーツ"
