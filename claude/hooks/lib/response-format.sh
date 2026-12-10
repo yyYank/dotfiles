@@ -30,10 +30,10 @@ format_sections_joined() {
   printf '%s' "$out"
 }
 
-# 書き直し用のテンプレート（見出しと説明を交互に並べる）
+# 書き直し用のテンプレート（見出しと説明を交互に並べる。箇条書きの続きと読まれないよう見出しの間に空行を入れる）
 format_sections_template() {
   local i
   for i in "${!PROMPT_SECTIONS[@]}"; do
-    printf '**【%s】**\n（%s）\n' "${PROMPT_SECTIONS[$i]}" "${PROMPT_HINTS[$i]}"
+    printf '**【%s】**\n（%s）\n\n' "${PROMPT_SECTIONS[$i]}" "${PROMPT_HINTS[$i]}"
   done
 }
