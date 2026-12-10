@@ -47,6 +47,8 @@ JSON 出力の形式は次のとおり。
 | `duplicate-sentence` | ほぼ同じ文の繰り返し（文字 bigram の類似度 0.8 以上） | warning | しない |
 | `unclosed-code-fence` | 閉じていないコードブロック | error | しない |
 | `required-headings` | 設定した見出しの欠落（`headings` で指定） | error | しない |
+| `loanword` | カタカナ語を無理に訳した語のうち、辞書で `fix = true` の語（`既定` など） | error | カタカナ語に置き換え |
+| `loanword-suggest` | 辞書で `fix = false` の語（`正本` `経路` など、文脈で言い換え先が変わる語） | warning | しない |
 
 - コードブロック・インラインコード・引用の中は検査しない
 - インラインコードや URL を含む文、リスト項目全体になる文は削除しない
@@ -79,6 +81,19 @@ JSON 出力の形式は次のとおり。
 ```
 
 ルールの値は `true` / `false` / オプションのオブジェクト（`severity: "error" | "warning"` で重大度を変えられる）。未知の ruleId とプロファイルは終了コード 2 になる。
+
+### 訳語の辞書
+
+`loanword` と `loanword-suggest` は `dict/loanwords.toml` を読む。語を足すときはこのファイルに追記する。
+
+```toml
+[[words]]
+from = "既定"        # 検出する訳語
+to = "デフォルト"    # 本来のカタカナ語
+fix = true           # true: error で自動修正 / false: warning のみ
+```
+
+別の辞書を使うときはルールのオプションで `{ "dict": "<パス>" }` を指定する。辞書を読めない・TOML として壊れている・項目が欠けている場合は終了コード 2 になる。
 
 ## GitHub への投稿（gh ラッパー）
 

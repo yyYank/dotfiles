@@ -1,0 +1,53 @@
+# カタカナ語を無理に訳した語の辞書。prose-guard の loanword / loanword-suggest ルールが読む。
+# from: 検出する訳語 / to: 本来のカタカナ語 / fix: true なら error で自動修正、false なら warning のみ
+# 文脈で意味が変わる語（建物の「入口」など）は fix = false にする。
+
+[[words]]
+from = "既定"
+to = "デフォルト"
+fix = true
+
+[[words]]
+from = "正本"
+to = "マスター"
+fix = false
+
+[[words]]
+from = "経路"
+to = "パス・ルート"
+fix = false
+
+[[words]]
+from = "入口"
+to = "エントリポイント"
+fix = false
+
+[[words]]
+from = "道具"
+to = "ツール"
+fix = false
+
+[[words]]
+from = "土台"
+to = "ベース"
+fix = false
+
+[[words]]
+from = "雛形"
+to = "テンプレート"
+fix = false
+
+[[words]]
+from = "枠組み"
+to = "フレームワーク"
+fix = false
+
+[[words]]
+from = "再試行"
+to = "リトライ"
+fix = false
+
+[[words]]
+from = "照合"
+to = "マッチ"
+fix = false

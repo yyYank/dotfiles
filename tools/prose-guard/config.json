@@ -8,7 +8,9 @@
         "redundant-summary": true,
         "unsolicited-offer": true,
         "empty-emphasis": true,
-        "duplicate-sentence": true
+        "duplicate-sentence": true,
+        "loanword": true,
+        "loanword-suggest": true
       }
     },
     "github": {
@@ -20,7 +22,9 @@
         "empty-emphasis": true,
         "duplicate-sentence": true,
         "unclosed-code-fence": true,
-        "required-headings": { "headings": [] }
+        "required-headings": { "headings": [] },
+        "loanword": true,
+        "loanword-suggest": true
       }
     },
     "document": {
@@ -31,7 +35,9 @@
         "redundant-summary": true,
         "empty-emphasis": true,
         "duplicate-sentence": true,
-        "unclosed-code-fence": true
+        "unclosed-code-fence": true,
+        "loanword": true,
+        "loanword-suggest": true
       }
     }
   }

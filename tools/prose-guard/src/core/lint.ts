@@ -7,6 +7,7 @@ import { toDiagnostic, toResult, type Result } from "./result.ts";
 import { createPhraseRule, emptyEmphasis, introduction, summary, unsolicitedOffer } from "../rules/phrases.ts";
 import duplicate from "../rules/duplicate.ts";
 import { requiredHeadings, unclosedCodeFence } from "../rules/markdown.ts";
+import { loadDict, loanword, loanwordSuggest } from "../rules/loanword.ts";
 
 const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error" | "warning" }> = {
   "redundant-introduction": { rule: createPhraseRule(introduction), severity: "error" },
@@ -16,7 +17,12 @@ const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error
   "duplicate-sentence": { rule: duplicate, severity: "warning" },
   "unclosed-code-fence": { rule: unclosedCodeFence, severity: "error" },
   "required-headings": { rule: requiredHeadings, severity: "error" },
+  loanword: { rule: loanword, severity: "error" },
+  "loanword-suggest": { rule: loanwordSuggest, severity: "warning" },
 };
+
+// 辞書を読むルール。読み込みの失敗を設定エラーにするため、カーネルに渡す前に読む
+const DICT_RULES = new Set(["loanword", "loanword-suggest"]);
 
 // 長さの検査は既存の enforce-brevity.sh / response-format.toml が担うので外す
 const PRESET_DISABLED = new Set(["sentence-length", "max-comma", "max-ten", "max-kanji-continuous-len"]);
@@ -29,7 +35,8 @@ async function buildRules(profile: Profile): Promise<TextlintKernelRule[]> {
     const def = RULES[ruleId];
     if (!def) throw new ConfigError(`未知のルールです: ${ruleId}`);
     if (setting === false) continue;
-    const options = { severity: def.severity, ...(typeof setting === "object" ? setting : {}) };
+    const options: Record<string, unknown> = { severity: def.severity, ...(typeof setting === "object" ? setting : {}) };
+    if (DICT_RULES.has(ruleId)) options.words = loadDict(typeof options.dict === "string" ? options.dict : undefined);
     rules.push({ ruleId, rule: def.rule, options });
   }
   if (profile.technicalWritingPreset) {
