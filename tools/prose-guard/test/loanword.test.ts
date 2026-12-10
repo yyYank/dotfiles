@@ -84,6 +84,22 @@ describe("意味がぼやける比喩・言い回し", () => {
     expect(await diag("いい感じに動きます。", p)).toEqual([["vague-wording", "error", false]]);
   });
 
+  it("gloss = true の語は、直後に括弧で説明があれば検出しない", async () => {
+    expect(await diag("このAPIはフットガン（うっかり自滅する設計）だ。")).toEqual([]);
+    expect(await diag("このAPIはフットガン(うっかり自滅する設計)だ。")).toEqual([]);
+    expect(await diag("このAPIはフットガンだ。")).toEqual([["vague-wording", "error", false]]);
+    // 一度説明を添えたら、その後の出現は検出しない
+    expect(await diag("このAPIはフットガン（うっかり自滅する設計）だ。\n\n別のフットガンもある。")).toEqual([]);
+    // gloss のない語は括弧があっても検出する
+    expect(await diag("処理が破綻（停止）する。")).toEqual([["vague-wording", "error", false]]);
+  });
+
+  it("gloss が真偽値でなければ設定エラーにする", async () => {
+    const path = join(dir, "vague-gloss.toml");
+    writeFileSync(path, '[[vague]]\nword = "いい感じ"\nhint = "具体的に"\ngloss = "yes"\n');
+    await expect(lintText("本文", { ...profile(), rules: { "vague-wording": { dict: path } } })).rejects.toThrow(ConfigError);
+  });
+
   it("vague の項目が欠けていたら設定エラーにする", async () => {
     const path = join(dir, "vague-bad.toml");
     writeFileSync(path, '[[vague]]\nword = "いい感じ"\n');
