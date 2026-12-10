@@ -1,0 +1,41 @@
+# 応答形式の唯一の定義。guardrail の文章と Stop/PreToolUse フックの両方がここを読む。
+
+# モデルへの指示に出す値（guardrail とフックのエラーメッセージ）
+[prompt]
+max_chars = 400
+max_lines = 10
+# 「なし」以外が書かれていたらツール実行を止める見出し
+uncertainty_section = "不明点や独自判断"
+
+# 必須の見出し（この順で並べる）。hint は書き直しを求めるメッセージに出す説明
+# form を書いた見出しは中身の形も検査する
+#   bullets: 箇条書きだけで書く（max_items 項目まで、1項目 max_item_chars 字まで）
+#   prose:   箇条書きを使わず文章で書く（1文 max_sentence_chars 字まで）
+[[prompt.sections]]
+name = "プロンプトへの回答"
+hint = "標題化禁止。話者の意図・気持ちを汲み取った応答を書く"
+
+[[prompt.sections]]
+name = "結論"
+hint = "LLMの導き出した答えを端的に書く"
+form = "bullets"
+max_items = 5
+max_item_chars = 60
+
+[[prompt.sections]]
+name = "理由"
+hint = "結論の根拠を書く"
+form = "prose"
+max_sentence_chars = 80
+
+[[prompt.sections]]
+name = "不明点や独自判断"
+hint = "ユーザーへの質問、もしくは、LLMが独自判断した内容を明記。ない場合は「なし」と明記"
+
+# フックが実際に判定する値（指示より緩くしてバッファを持たせる）
+[check]
+max_chars = 500
+max_lines = 10
+# 見出しごとの字数上限に足すバッファ（項目数は指示どおりに判定する）
+item_chars_slack = 15
+sentence_chars_slack = 20

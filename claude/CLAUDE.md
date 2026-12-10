@@ -15,13 +15,3 @@
 3. 証拠が不足している場合は推測で探索範囲を広げず、不足している証拠を明示し、前進に必要な最小限の確認だけを行う。
 4. 外部副作用のある操作は、実行前に対象と影響を確認する。
 5. 長い手順や詳細な品質基準は常時ルールに置かず、task 別プロンプトで追加する。
-
-## Load On Demand
-
-- 共通の境界ルール: [rules/boundaries.md](./rules/boundaries.md)
-- 外部副作用がある作業: [rules/external-side-effects.md](./rules/external-side-effects.md)
-- リリース成果物を触る作業: [rules/release-artifacts.md](./rules/release-artifacts.md)
-- secret を含む作業: [rules/secrets.md](./rules/secrets.md)
-- 実装時の詳細手順: [commands/fix.md](./commands/fix.md)
-- 調査と計画の手順: [commands/plan.md](./commands/plan.md)
-- レビュー時の観点: [commands/review.md](./commands/review.md)

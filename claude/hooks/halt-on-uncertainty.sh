@@ -1,7 +1,9 @@
 #!/bin/bash
-# PreToolUse hook: 直近のユーザー発言以降に「不明点や独自判断：」を
+# PreToolUse hook: 直近のユーザー発言以降に、response-format.toml の uncertainty_section の見出しを
 # 「なし」以外で申告した状態でのツール実行を deny する。
 # 「申告したら質問して停止し、ユーザーの回答を待つ」を機械的に強制する。
+
+source ~/.claude/hooks/lib/response-format.sh
 
 input=$(cat)
 tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty')
@@ -24,8 +26,26 @@ texts=$(jq -rs '
 ' "$tp" 2>/dev/null)
 [ -z "$texts" ] && exit 0
 
-bad=$(printf '%s' "$texts" | grep "不明点・独自判断：" | grep -cvE "不明点・独自判断：[[:space:]]*なし")
+# 見出しと同じ行に値があればそれを、無ければ次の空でない行を値とし、「なし」で始まらないものを数える
+heading="【${UNCERTAINTY_SECTION}】"
+bad=$(printf '%s' "$texts" | HEADING="$heading" python3 -c '
+import os, re, sys
+h = os.environ["HEADING"]
+lines = sys.stdin.read().splitlines()
+bad = 0
+for i, line in enumerate(lines):
+    if h not in line:
+        continue
+    value = line.split(h, 1)[1]
+    rest = (l for l in lines[i + 1:] if l.strip())
+    if not re.sub(r"[\s*：:]", "", value):
+        value = next(rest, "")
+    if not re.sub(r"^[\s*（(「]+", "", value).startswith("なし"):
+        bad += 1
+print(bad)
+')
 if [ "${bad:-0}" -gt 0 ]; then
-  jq -cn '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"「不明点・独自判断」を申告した状態でのツール実行は禁止です。ユーザーに質問し、不明点や独自判断がない状態になるよう努めてください。"}}'
+  jq -cn --arg r "「${UNCERTAINTY_SECTION}」を申告した状態でのツール実行は禁止です。ユーザーに質問し、不明点や独自判断がない状態になるよう努めてください。" \
+    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
 fi
 exit 0
