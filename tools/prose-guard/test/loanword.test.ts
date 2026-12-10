@@ -66,6 +66,12 @@ describe("意味がぼやける比喩・言い回し", () => {
     expect(r.diagnostics[0]!.message).toContain("何がどう失敗するか");
   });
 
+  it("推量のぼかし・翻訳調・チャットの定型句も同梱の辞書で検出する", async () => {
+    for (const text of ["これは正しいと言えるでしょう。", "設定を見直すことによって速くなる。", "お役に立てれば幸いです。"]) {
+      expect([text, await diag(text)]).toEqual([text, [["vague-wording", "error", false]]]);
+    }
+  });
+
   it("前後を含めて登録した語だけを検出する", async () => {
     expect(await diag("判定を安全側に倒します。")).toEqual([["vague-wording", "error", false]]);
     expect(await diag("木が倒れました。")).toEqual([]);

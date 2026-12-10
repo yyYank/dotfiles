@@ -102,6 +102,8 @@ word = "破綻"                              # 検出する文字列（活用で
 hint = "何がどう失敗するかを書いてください"  # 書き直しの手がかり
 ```
 
+辞書の一部の語は [coji/natural-japanese](https://github.com/coji/natural-japanese)（MIT License）の語リストを元にしている。著作権表示は `THIRD_PARTY_NOTICES` にある。
+
 別の辞書を使うときはルールのオプションで `{ "dict": "<パス>" }` を指定する。辞書を読めない・TOML として壊れている・項目が欠けている場合は終了コード 2 になる。
 
 ## GitHub への投稿（gh ラッパー）
