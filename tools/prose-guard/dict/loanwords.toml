@@ -106,6 +106,32 @@ hint = "「時間を浪費する」など、何が起きるかを書いてくだ
 word = "側に倒"
 hint = "どちらの動作・設定を選ぶかを書いてください"
 
+# 英語の言い回しの直訳。hint に日本語でふつうに言うときの書き方を書く。
+
+[[vague]]
+word = "静かに壊れ"
+hint = "「エラーを出さずに失敗する」と書いてください（silently break の直訳）"
+
+[[vague]]
+word = "真実の源"
+hint = "「信頼できる唯一の情報源」と書いてください（source of truth の直訳）"
+
+[[vague]]
+word = "一級市民"
+hint = "「標準で対応している」など、何ができるかを書いてください（first-class citizen の直訳）"
+
+[[vague]]
+word = "端のケース"
+hint = "「例外的なケース」と書いてください（edge case の直訳）"
+
+[[vague]]
+word = "優雅な劣化"
+hint = "「機能を絞って動き続ける」と書いてください（graceful degradation の直訳）"
+
+[[vague]]
+word = "低くぶら下がった果実"
+hint = "「すぐできるもの」と書いてください（low-hanging fruit の直訳）"
+
 # ここから下の語は coji/natural-japanese（MIT License）の lint.py の語リストを元に選び、hint を書き足した。
 # 著作権表示と許諾文は THIRD_PARTY_NOTICES にある。
 
