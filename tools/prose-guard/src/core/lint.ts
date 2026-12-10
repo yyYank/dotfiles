@@ -8,6 +8,7 @@ import { createPhraseRule, emptyEmphasis, introduction, summary, unsolicitedOffe
 import duplicate from "../rules/duplicate.ts";
 import { requiredHeadings, unclosedCodeFence } from "../rules/markdown.ts";
 import { loadDict, loanword, loanwordSuggest, vagueWording } from "../rules/loanword.ts";
+import { negationRepetition, redundantExpression } from "../rules/wording.ts";
 
 const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error" | "warning" }> = {
   "redundant-introduction": { rule: createPhraseRule(introduction), severity: "error" },
@@ -20,6 +21,8 @@ const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error
   loanword: { rule: loanword, severity: "error" },
   "loanword-suggest": { rule: loanwordSuggest, severity: "warning" },
   "vague-wording": { rule: vagueWording, severity: "error" },
+  "redundant-expression": { rule: redundantExpression, severity: "error" },
+  "negation-repetition": { rule: negationRepetition, severity: "error" },
 };
 
 // 辞書を読むルール。読み込みの失敗を設定エラーにするため、カーネルに渡す前に読む

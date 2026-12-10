@@ -11,7 +11,9 @@
         "duplicate-sentence": true,
         "loanword": true,
         "loanword-suggest": true,
-        "vague-wording": true
+        "vague-wording": true,
+        "redundant-expression": true,
+        "negation-repetition": true
       }
     },
     "github": {
@@ -26,7 +28,9 @@
         "required-headings": { "headings": [] },
         "loanword": true,
         "loanword-suggest": true,
-        "vague-wording": true
+        "vague-wording": true,
+        "redundant-expression": true,
+        "negation-repetition": true
       }
     },
     "document": {
@@ -40,7 +44,9 @@
         "unclosed-code-fence": true,
         "loanword": true,
         "loanword-suggest": true,
-        "vague-wording": true
+        "vague-wording": true,
+        "redundant-expression": true,
+        "negation-repetition": true
       }
     }
   }
