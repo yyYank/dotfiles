@@ -28,9 +28,9 @@ prose-guard check <file> | --stdin   # 機械判定用。テキスト出力は e
   --debug                            # 標準エラーに実行情報を出す（本文は出さない）
 ```
 
-終了コード: `0` 合格（warning のみを含む） / `1` 文章品質違反 / `2` 設定・入力・実行エラー
+終了コード: `0` 合格（warning のみを含む） / `1` 文章品質違反 / `2` 設定・入力・実行エラー。
 
-JSON 出力:
+JSON 出力の形式は次のとおり。
 
 ```json
 {"ok":false,"diagnostics":[{"ruleId":"redundant-introduction","severity":"error","message":"情報を増やさない前置きです","line":1,"column":1,"fixable":true}]}
@@ -148,7 +148,7 @@ prose-guard hook codex-pretooluse
 - Codex の Stop の `decision: "block"` は応答を取り消さず、`reason` を次の指示として続きを生成させる
 - 公式ドキュメントでは、ツールのフックは「完全な強制境界ではない」とされている。実行中のコマンドへの入力（`write_stdin`）では PreToolUse が再実行されない
 - フックの command が `$HOME` を展開するシェル経由で実行されるかは未確認（実際の Codex 上での動作確認は未実施）
-- フィールド名は Codex 0.154 のバイナリに含まれる文字列と公式ドキュメント（https://developers.openai.com/codex/hooks）で確認した
+- フィールド名は Codex 0.154 のバイナリに含まれる文字列と[公式ドキュメント](https://developers.openai.com/codex/hooks)で確認した
 
 ## 開発
 
