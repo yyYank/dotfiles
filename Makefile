@@ -5,6 +5,7 @@ CODEX_SRC := $(REPO_ROOT)/codex
 CLAUDE_SRC := $(REPO_ROOT)/claude
 CODEX_DST := $(HOME)/.codex
 CLAUDE_DST := $(HOME)/.claude
+PROSE_GUARD := $(REPO_ROOT)/tools/prose-guard
 
 deploy: $(filter codex claude,$(MAKECMDGOALS))
 	@if [ -z "$(filter codex claude,$(MAKECMDGOALS))" ]; then \
@@ -18,6 +19,9 @@ codex:
 	mkdir -p "$(CODEX_DST)" "$(CODEX_DST)/rules" "$(CODEX_DST)/skills"; \
 	echo "== diff: $(CODEX_SRC)/AGENTS.md -> $(CODEX_DST)/AGENTS.md =="; \
 	diff -u "$(CODEX_DST)/AGENTS.md" "$(CODEX_SRC)/AGENTS.md" || true; \
+	echo "== diff: $(CODEX_SRC)/hooks.json -> $(CODEX_DST)/hooks.json =="; \
+	diff -u "$(CODEX_DST)/hooks.json" "$(CODEX_SRC)/hooks.json" || true; \
+	echo "== link: $(CODEX_DST)/bin/prose-guard -> $(PROSE_GUARD)/bin/prose-guard (pnpm install も実行) =="; \
 	if [ -d "$(CODEX_SRC)/rules" ]; then \
 		echo "== diff: $(CODEX_SRC)/rules -> $(CODEX_DST)/rules =="; \
 		diff -ruN "$(CODEX_DST)/rules" "$(CODEX_SRC)/rules" || true; \
@@ -29,7 +33,10 @@ codex:
 	printf "Proceed with deploy to $(CODEX_DST)? [yes/no] "; \
 	read answer; \
 	case "$$answer" in yes) ;; *) echo "Canceled."; exit 1 ;; esac; \
-	cp -f "$(CODEX_SRC)/AGENTS.md" "$(CODEX_DST)/AGENTS.md"; \
+	cp -f "$(CODEX_SRC)/AGENTS.md" "$(CODEX_SRC)/hooks.json" "$(CODEX_DST)/"; \
+	pnpm --dir "$(PROSE_GUARD)" install --frozen-lockfile --silent; \
+	mkdir -p "$(CODEX_DST)/bin"; \
+	ln -sfn "$(PROSE_GUARD)/bin/prose-guard" "$(CODEX_DST)/bin/prose-guard"; \
 	if [ -d "$(CODEX_SRC)/rules" ]; then cp -R "$(CODEX_SRC)/rules/." "$(CODEX_DST)/rules/"; fi; \
 	if [ -d "$(CODEX_SRC)/skills" ]; then cp -R "$(CODEX_SRC)/skills/." "$(CODEX_DST)/skills/"; fi; \
 	echo "Deployed Codex config to $(CODEX_DST)"
@@ -90,6 +97,7 @@ claude:
 	done; \
 	if [ -s "$$warn" ]; then echo "!! 配置先の方が新しいファイルが $$(wc -l < "$$warn" | tr -d " ") 件。上書きで失われます"; fi; \
 	rm -f "$$warn"; \
+	echo "  リンク bin/prose-guard -> $(PROSE_GUARD)/bin/prose-guard (pnpm install も実行)"; \
 	echo "(全文 diff: make deploy claude DIFF=1)"; \
 	printf "Proceed with deploy to $(CLAUDE_DST)? [yes/no] "; \
 	read answer; \
@@ -99,6 +107,9 @@ claude:
 	if [ -d "$(CLAUDE_SRC)/hooks" ]; then cp -R "$(CLAUDE_SRC)/hooks/." "$(CLAUDE_DST)/hooks/"; fi; \
 	if [ -d "$(CLAUDE_SRC)/rules" ]; then cp -R "$(CLAUDE_SRC)/rules/." "$(CLAUDE_DST)/rules/"; fi; \
 	if [ -d "$(CLAUDE_SRC)/skills" ]; then cp -R "$(CLAUDE_SRC)/skills/." "$(CLAUDE_DST)/skills/"; fi; \
+	pnpm --dir "$(PROSE_GUARD)" install --frozen-lockfile --silent; \
+	mkdir -p "$(CLAUDE_DST)/bin"; \
+	ln -sfn "$(PROSE_GUARD)/bin/prose-guard" "$(CLAUDE_DST)/bin/prose-guard"; \
 	echo "Deployed Claude config to $(CLAUDE_DST)"; \
 	echo "== post-deploy check: $(CLAUDE_DST) 側にだけ在るファイル =="; \
 	stale=0; \
