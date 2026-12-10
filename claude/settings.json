@@ -80,6 +80,10 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/bash-permit-gate.sh"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/prose-guard-pretooluse.sh"
           }
         ]
       },
@@ -103,6 +107,10 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/enforce-brevity.sh"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/prose-guard-stop.sh"
           },
           {
             "type": "command",
