@@ -47,6 +47,8 @@ claude:
 	diff -u "$(CLAUDE_DST)/statusline-command.sh" "$(CLAUDE_SRC)/statusline-command.sh" || true; \
 	echo "== diff: $(CLAUDE_SRC)/guardrail_prompt.txt -> $(CLAUDE_DST)/guardrail_prompt.txt =="; \
 	diff -u "$(CLAUDE_DST)/guardrail_prompt.txt" "$(CLAUDE_SRC)/guardrail_prompt.txt" || true; \
+	echo "== diff: $(CLAUDE_SRC)/response-format.toml -> $(CLAUDE_DST)/response-format.toml =="; \
+	diff -u "$(CLAUDE_DST)/response-format.toml" "$(CLAUDE_SRC)/response-format.toml" || true; \
 	if [ -d "$(CLAUDE_SRC)/commands" ]; then \
 		echo "== diff: $(CLAUDE_SRC)/commands -> $(CLAUDE_DST)/commands =="; \
 		diff -ruN "$(CLAUDE_DST)/commands" "$(CLAUDE_SRC)/commands" || true; \
@@ -66,7 +68,7 @@ claude:
 	fi; \
 	echo "== 変更サマリ: $(CLAUDE_SRC) -> $(CLAUDE_DST) =="; \
 	warn=$$(mktemp); \
-	for f in CLAUDE.md settings.json statusline-command.sh guardrail_prompt.txt; do \
+	for f in CLAUDE.md settings.json statusline-command.sh guardrail_prompt.txt response-format.toml; do \
 		src="$(CLAUDE_SRC)/$$f"; dst="$(CLAUDE_DST)/$$f"; \
 		[ -f "$$src" ] || continue; \
 		if [ ! -f "$$dst" ]; then echo "  新規 $$f"; \
@@ -92,7 +94,7 @@ claude:
 	printf "Proceed with deploy to $(CLAUDE_DST)? [yes/no] "; \
 	read answer; \
 	case "$$answer" in yes) ;; *) echo "Canceled."; exit 1 ;; esac; \
-	cp -f "$(CLAUDE_SRC)/CLAUDE.md" "$(CLAUDE_SRC)/settings.json" "$(CLAUDE_SRC)/statusline-command.sh" "$(CLAUDE_SRC)/guardrail_prompt.txt" "$(CLAUDE_DST)/"; \
+	cp -f "$(CLAUDE_SRC)/CLAUDE.md" "$(CLAUDE_SRC)/settings.json" "$(CLAUDE_SRC)/statusline-command.sh" "$(CLAUDE_SRC)/guardrail_prompt.txt" "$(CLAUDE_SRC)/response-format.toml" "$(CLAUDE_DST)/"; \
 	if [ -d "$(CLAUDE_SRC)/commands" ]; then cp -R "$(CLAUDE_SRC)/commands/." "$(CLAUDE_DST)/commands/"; fi; \
 	if [ -d "$(CLAUDE_SRC)/hooks" ]; then cp -R "$(CLAUDE_SRC)/hooks/." "$(CLAUDE_DST)/hooks/"; fi; \
 	if [ -d "$(CLAUDE_SRC)/rules" ]; then cp -R "$(CLAUDE_SRC)/rules/." "$(CLAUDE_DST)/rules/"; fi; \
