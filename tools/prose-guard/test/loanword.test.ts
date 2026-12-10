@@ -58,3 +58,29 @@ describe("辞書ファイル", () => {
     await expect(lintText("本文", { ...profile(), rules: { loanword: { dict: join(dir, "missing.toml") } } })).rejects.toThrow(ConfigError);
   });
 });
+
+describe("意味がぼやける比喩・言い回し", () => {
+  it("辞書の vague の語を error にし、言い換えの手がかりを出す", async () => {
+    const r = await lintText("この設定で処理が破綻します。", profile());
+    expect(r.diagnostics.map((d) => [d.ruleId, d.severity, d.fixable])).toEqual([["vague-wording", "error", false]]);
+    expect(r.diagnostics[0]!.message).toContain("何がどう失敗するか");
+  });
+
+  it("前後を含めて登録した語だけを検出する", async () => {
+    expect(await diag("判定を安全側に倒します。")).toEqual([["vague-wording", "error", false]]);
+    expect(await diag("木が倒れました。")).toEqual([]);
+  });
+
+  it("dict オプションで別の辞書の vague を使える", async () => {
+    const path = join(dir, "vague.toml");
+    writeFileSync(path, '[[vague]]\nword = "いい感じ"\nhint = "具体的な状態を書く"\n');
+    const p = { ...profile(), rules: { "vague-wording": { dict: path } } };
+    expect(await diag("いい感じに動きます。", p)).toEqual([["vague-wording", "error", false]]);
+  });
+
+  it("vague の項目が欠けていたら設定エラーにする", async () => {
+    const path = join(dir, "vague-bad.toml");
+    writeFileSync(path, '[[vague]]\nword = "いい感じ"\n');
+    await expect(lintText("本文", { ...profile(), rules: { "vague-wording": { dict: path } } })).rejects.toThrow(ConfigError);
+  });
+});

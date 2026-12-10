@@ -1,38 +1,50 @@
-// カタカナ語を無理に訳した語の検出。辞書は TOML（[[words]] に from / to / fix）で dotfiles に置く。
-// fix=true の語は loanword（error・自動修正）、fix=false の語は loanword-suggest（warning）が担当する。
+// 辞書による語の検出。辞書は TOML で dotfiles に置く。
+// [[words]]（from / to / fix）: カタカナ語を無理に訳した語。fix=true は loanword（error・自動修正）、fix=false は loanword-suggest（warning）
+// [[vague]]（word / hint）: 意味がぼやける比喩・言い回し。vague-wording（error・修正しない）
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "smol-toml";
 import type { TxtNode } from "@textlint/ast-node-types";
-import type { TextlintFixableRuleModule, TextlintRuleContext } from "@textlint/types";
+import type { TextlintFixableRuleModule, TextlintRuleContext, TextlintRuleModule } from "@textlint/types";
 import { ConfigError } from "../core/config.ts";
 import { isInside } from "./sentences.ts";
 
 export type Word = { from: string; to: string; fix: boolean };
+export type Vague = { word: string; hint: string };
+export type Dict = { words: Word[]; vague: Vague[] };
 
 export const BUNDLED_DICT = fileURLToPath(new URL("../../dict/loanwords.toml", import.meta.url));
 
-export function loadDict(path: string = BUNDLED_DICT): Word[] {
+export function loadDict(path: string = BUNDLED_DICT): Dict {
   let raw: string;
   try {
     raw = readFileSync(path, "utf8");
   } catch {
     throw new ConfigError(`辞書ファイルを読めません: ${path}`);
   }
-  let words: unknown;
+  let data: { words?: unknown; vague?: unknown };
   try {
-    words = (parse(raw) as { words?: unknown }).words ?? [];
+    data = parse(raw);
   } catch (e) {
     throw new ConfigError(`辞書ファイルが TOML として読めません: ${path}: ${(e as Error).message}`);
   }
-  if (!Array.isArray(words)) throw new ConfigError(`辞書の words は配列にしてください: ${path}`);
-  return words.map((w, i) => {
-    const { from, to, fix } = w as Partial<Word>;
-    if (typeof from !== "string" || !from || typeof to !== "string" || !to || typeof fix !== "boolean") {
-      throw new ConfigError(`辞書の ${i + 1} 件目に from・to（文字列）と fix（真偽値）が必要です: ${path}`);
+  const table = (name: "words" | "vague"): Record<string, unknown>[] => {
+    const v = data[name] ?? [];
+    if (!Array.isArray(v)) throw new ConfigError(`辞書の ${name} は配列にしてください: ${path}`);
+    return v;
+  };
+  const text = (v: unknown) => typeof v === "string" && v !== "";
+  const words = table("words").map(({ from, to, fix }, i) => {
+    if (!text(from) || !text(to) || typeof fix !== "boolean") {
+      throw new ConfigError(`辞書の words の ${i + 1} 件目に from・to（文字列）と fix（真偽値）が必要です: ${path}`);
     }
-    return { from, to, fix };
+    return { from, to, fix } as Word;
   });
+  const vague = table("vague").map(({ word, hint }, i) => {
+    if (!text(word) || !text(hint)) throw new ConfigError(`辞書の vague の ${i + 1} 件目に word・hint（文字列）が必要です: ${path}`);
+    return { word, hint } as Vague;
+  });
+  return { words, vague };
 }
 
 // 引用以外の Str ノードで、語の出現位置ごとに onHit を呼ぶ
@@ -49,10 +61,12 @@ function eachHit(context: TextlintRuleContext, terms: string[], onHit: (node: Tx
   };
 }
 
-function createLoanwordRule(fix: boolean): TextlintFixableRuleModule<{ words?: Word[] }> {
-  const reporter: TextlintFixableRuleModule<{ words?: Word[] }>["linter"] = (context, options = {}) => {
+type DictOptions = { dict?: Dict };
+
+function createLoanwordRule(fix: boolean): TextlintFixableRuleModule<DictOptions> {
+  const reporter: TextlintFixableRuleModule<DictOptions>["linter"] = (context, options = {}) => {
     const { RuleError, report, fixer, locator } = context;
-    const words = new Map((options.words ?? []).filter((w) => w.fix === fix).map((w) => [w.from, w.to]));
+    const words = new Map((options.dict?.words ?? []).filter((w) => w.fix === fix).map((w) => [w.from, w.to]));
     return eachHit(context, [...words.keys()], (node, from, at) => {
       const to = words.get(from)!;
       const padding = locator.range([at, at + from.length]);
@@ -68,3 +82,11 @@ function createLoanwordRule(fix: boolean): TextlintFixableRuleModule<{ words?: W
 
 export const loanword = createLoanwordRule(true);
 export const loanwordSuggest = createLoanwordRule(false);
+
+export const vagueWording: TextlintRuleModule<DictOptions> = (context, options = {}) => {
+  const { RuleError, report, locator } = context;
+  const hints = new Map((options.dict?.vague ?? []).map((v) => [v.word, v.hint]));
+  return eachHit(context, [...hints.keys()], (node, word, at) => {
+    report(node, new RuleError(`「${word}」は意味がぼやける言い回しです。${hints.get(word)}`, { padding: locator.range([at, at + word.length]) }));
+  });
+};
