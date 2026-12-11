@@ -174,7 +174,23 @@ hint = "「機能を段階的に縮小して動作を続ける」と書いてく
 
 [[vague]]
 word = "イベンチュアルコンシステンシー"
-hint = "「時間がたてば整合する仕組み」と書いてください"
+hint = "「結果整合性」と書いてください"
+
+[[vague]]
+word = "eventual consistency"
+hint = "「結果整合性」と書いてください"
+
+[[vague]]
+word = "Eventual consistency"
+hint = "「結果整合性」と書いてください"
+
+[[vague]]
+word = "時間がたてば整合"
+hint = "「結果整合性」と書いてください"
+
+[[vague]]
+word = "時間が経てば整合"
+hint = "「結果整合性」と書いてください"
 
 [[vague]]
 word = "シングルポイントオブフェイラー"
