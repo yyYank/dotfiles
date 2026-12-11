@@ -127,7 +127,7 @@ hint = "「例外的なケース」と書いてください（edge case の直�
 
 [[vague]]
 word = "優雅な劣化"
-hint = "「機能を絞って動き続ける」と書いてください（graceful degradation の直訳）"
+hint = "「Graceful Degradation（段階的機能低下）」と書いてください（graceful degradation の直訳）"
 
 [[vague]]
 word = "低くぶら下がった果実"
@@ -170,7 +170,7 @@ hint = "英語のまま「rule of thumb」と書いてください"
 
 [[vague]]
 word = "グレースフルデグラデーション"
-hint = "「機能を段階的に縮小して動作を続ける」と書いてください"
+hint = "「Graceful Degradation（段階的機能低下）」と書いてください"
 
 [[vague]]
 word = "イベンチュアルコンシステンシー"
