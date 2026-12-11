@@ -174,7 +174,7 @@ hint = "「時間がたてば整合する仕組み」と書いてください"
 
 [[vague]]
 word = "シングルポイントオブフェイラー"
-hint = "「そこが止まると全体が止まる箇所」と書いてください"
+hint = "「SPOF」と書いてください"
 
 [[vague]]
 word = "タイトカップリング"
@@ -186,7 +186,7 @@ hint = "「思わぬ落とし穴」と書いてください"
 
 [[vague]]
 word = "ブレイキングチェンジ"
-hint = "「互換性を失わせる変更」と書いてください"
+hint = "英語のまま「breaking change」と書いてください"
 
 # ここから下の語は coji/natural-japanese（MIT License）の lint.py の語リストを元に選び、hint を書き足した。
 # 著作権表示と許諾文は THIRD_PARTY_NOTICES にある。
