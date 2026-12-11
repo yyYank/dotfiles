@@ -48,7 +48,7 @@ JSON 出力の形式は次のとおり。
 | `unclosed-code-fence` | 閉じていないコードブロック | error | しない |
 | `required-headings` | 設定した見出しの欠落（`headings` で指定） | error | しない |
 | `loanword` | カタカナ語を無理に訳した語のうち、辞書で `fix = true` の語（`既定` など） | error | カタカナ語に置き換え |
-| `loanword-suggest` | 辞書で `fix = false` の語（`正本` `経路` など、文脈で言い換え先が変わる語） | warning | しない |
+| `loanword-suggest` | 辞書で `fix = false` の語（`正本` `経路` など、文脈で言い換え先が変わる語） | error | しない（AI に差し戻す） |
 | `vague-wording` | 辞書の `[[vague]]` に登録した、意味がぼやける比喩・言い回し（`破綻` `側に倒` など） | error | しない（hint を添えて AI に差し戻す） |
 | `redundant-expression` | `〜することができる` `〜ことができる` | error | 二字以上の漢語・カタカナ語に続く「することが」を削除（`変更できる` にする）。それ以外は AI に差し戻す |
 | `negation-repetition` | 「ではなく」「わけではない」が1文書に `max` 回以上（デフォルトは3） | error | しない |
@@ -93,7 +93,7 @@ JSON 出力の形式は次のとおり。
 [[words]]
 from = "既定"        # 検出する訳語
 to = "デフォルト"    # 本来のカタカナ語
-fix = true           # true: error で自動修正 / false: warning のみ
+fix = true           # true: error で自動修正 / false: error で修正しない
 ```
 
 ```toml
@@ -121,7 +121,7 @@ prose-guard gh issue comment 12 --body-file - < comment.md
 
 ### 保証できる範囲
 
-`prose-guard gh` を経由した投稿だけを検査する。次の経路は検査されない。
+`prose-guard gh` を経由した投稿だけを検査する。次の方法による投稿は検査されない。
 
 - `gh` を直接実行した場合
 - `gh api` による投稿

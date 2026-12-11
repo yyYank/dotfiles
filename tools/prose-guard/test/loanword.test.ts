@@ -23,8 +23,8 @@ describe("カタカナ語の無理な訳語（同梱の辞書）", () => {
     expect(await diag("既定ではオフです。")).toEqual([["loanword", "error", true]]);
   });
 
-  it("文脈で変わる訳語は warning で修正しない", async () => {
-    expect(await diag("この表を正本にします。")).toEqual([["loanword-suggest", "warning", false]]);
+  it("文脈で変わる訳語は error にするが修正しない", async () => {
+    expect(await diag("この表を正本にします。")).toEqual([["loanword-suggest", "error", false]]);
   });
 
   it("自動修正でカタカナ語に置き換え、再検査で合格する", async () => {

@@ -1,5 +1,5 @@
 # カタカナ語を無理に訳した語の辞書。prose-guard の loanword / loanword-suggest ルールが読む。
-# from: 検出する訳語 / to: 本来のカタカナ語 / fix: true なら error で自動修正、false なら warning のみ
+# from: 検出する訳語 / to: 本来のカタカナ語 / fix: true なら error で自動修正、false なら error で修正しない
 # 文脈で意味が変わる語（建物の「入口」など）は fix = false にする。
 
 [[words]]

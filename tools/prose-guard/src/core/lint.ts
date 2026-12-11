@@ -19,7 +19,7 @@ const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error
   "unclosed-code-fence": { rule: unclosedCodeFence, severity: "error" },
   "required-headings": { rule: requiredHeadings, severity: "error" },
   loanword: { rule: loanword, severity: "error" },
-  "loanword-suggest": { rule: loanwordSuggest, severity: "warning" },
+  "loanword-suggest": { rule: loanwordSuggest, severity: "error" },
   "vague-wording": { rule: vagueWording, severity: "error" },
   "redundant-expression": { rule: redundantExpression, severity: "error" },
   "negation-repetition": { rule: negationRepetition, severity: "error" },

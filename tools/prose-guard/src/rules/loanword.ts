@@ -1,5 +1,5 @@
 // 辞書による語の検出。辞書は TOML で dotfiles に置く。
-// [[words]]（from / to / fix）: カタカナ語を無理に訳した語。fix=true は loanword（error・自動修正）、fix=false は loanword-suggest（warning）
+// [[words]]（from / to / fix）: カタカナ語を無理に訳した語。fix=true は loanword（error・自動修正）、fix=false は loanword-suggest（error・修正しない）
 // [[vague]]（word / hint / gloss）: 意味がぼやける比喩・言い回し。vague-wording（error・修正しない）
 //   gloss=true の語は、直後に括弧で説明が付いていれば、その箇所と文書中のそれ以降の出現を検出しない
 import { readFileSync } from "node:fs";
