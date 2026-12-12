@@ -9,6 +9,7 @@ import duplicate from "../rules/duplicate.ts";
 import { requiredHeadings, unclosedCodeFence } from "../rules/markdown.ts";
 import { loadDict, loanword, loanwordSuggest, vagueWording } from "../rules/loanword.ts";
 import { negationRepetition, redundantExpression } from "../rules/wording.ts";
+import { headingColon, metaphorLabel, redundantBracket } from "../rules/headings.ts";
 import { dashDecoration, dashInsertion, dashListEnding, emojiProhibited, trailingColon } from "../rules/symbols.ts";
 
 const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error" | "warning" }> = {
@@ -29,6 +30,9 @@ const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error
   "dash-insertion": { rule: dashInsertion, severity: "error" },
   "dash-list-ending": { rule: dashListEnding, severity: "error" },
   "trailing-colon": { rule: trailingColon, severity: "error" },
+  "heading-colon": { rule: headingColon, severity: "error" },
+  "redundant-bracket": { rule: redundantBracket, severity: "error" },
+  "metaphor-label": { rule: metaphorLabel, severity: "error" },
 };
 
 // 辞書を読むルール。読み込みの失敗を設定エラーにするため、カーネルに渡す前に読む

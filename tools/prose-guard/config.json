@@ -18,7 +18,10 @@
         "dash-decoration": true,
         "dash-insertion": true,
         "dash-list-ending": true,
-        "trailing-colon": true
+        "trailing-colon": true,
+        "heading-colon": true,
+        "redundant-bracket": true,
+        "metaphor-label": true
       }
     },
     "github": {
@@ -40,7 +43,10 @@
         "dash-decoration": true,
         "dash-insertion": true,
         "dash-list-ending": true,
-        "trailing-colon": true
+        "trailing-colon": true,
+        "heading-colon": true,
+        "redundant-bracket": true,
+        "metaphor-label": true
       }
     },
     "document": {
@@ -61,7 +67,10 @@
         "dash-decoration": true,
         "dash-insertion": true,
         "dash-list-ending": true,
-        "trailing-colon": true
+        "trailing-colon": true,
+        "heading-colon": true,
+        "redundant-bracket": true,
+        "metaphor-label": true
       }
     }
   }
