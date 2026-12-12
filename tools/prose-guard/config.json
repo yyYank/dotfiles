@@ -21,7 +21,13 @@
         "trailing-colon": true,
         "heading-colon": true,
         "redundant-bracket": true,
-        "metaphor-label": true
+        "metaphor-label": true,
+        "short-mochiron": true,
+        "instruction-residue": true,
+        "cleft-list-ending": true,
+        "count-declaration": true,
+        "copy-comma-noun": true,
+        "bare-verb-chain": true
       }
     },
     "github": {
@@ -46,7 +52,13 @@
         "trailing-colon": true,
         "heading-colon": true,
         "redundant-bracket": true,
-        "metaphor-label": true
+        "metaphor-label": true,
+        "short-mochiron": true,
+        "instruction-residue": true,
+        "cleft-list-ending": true,
+        "count-declaration": true,
+        "copy-comma-noun": true,
+        "bare-verb-chain": true
       }
     },
     "document": {
@@ -70,7 +82,13 @@
         "trailing-colon": true,
         "heading-colon": true,
         "redundant-bracket": true,
-        "metaphor-label": true
+        "metaphor-label": true,
+        "short-mochiron": true,
+        "instruction-residue": true,
+        "cleft-list-ending": true,
+        "count-declaration": true,
+        "copy-comma-noun": true,
+        "bare-verb-chain": true
       }
     }
   }

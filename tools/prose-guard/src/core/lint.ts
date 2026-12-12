@@ -9,6 +9,7 @@ import duplicate from "../rules/duplicate.ts";
 import { requiredHeadings, unclosedCodeFence } from "../rules/markdown.ts";
 import { loadDict, loanword, loanwordSuggest, vagueWording } from "../rules/loanword.ts";
 import { negationRepetition, redundantExpression } from "../rules/wording.ts";
+import { bareVerbChain, cleftListEnding, copyCommaNoun, countDeclaration, instructionResidue, shortMochiron } from "../rules/shapes.ts";
 import { headingColon, metaphorLabel, redundantBracket } from "../rules/headings.ts";
 import { dashDecoration, dashInsertion, dashListEnding, emojiProhibited, trailingColon } from "../rules/symbols.ts";
 
@@ -33,6 +34,12 @@ const RULES: Record<string, { rule: TextlintKernelRule["rule"]; severity: "error
   "heading-colon": { rule: headingColon, severity: "error" },
   "redundant-bracket": { rule: redundantBracket, severity: "error" },
   "metaphor-label": { rule: metaphorLabel, severity: "error" },
+  "short-mochiron": { rule: shortMochiron, severity: "error" },
+  "instruction-residue": { rule: instructionResidue, severity: "error" },
+  "cleft-list-ending": { rule: cleftListEnding, severity: "error" },
+  "count-declaration": { rule: countDeclaration, severity: "error" },
+  "copy-comma-noun": { rule: copyCommaNoun, severity: "error" },
+  "bare-verb-chain": { rule: bareVerbChain, severity: "error" },
 };
 
 // 辞書を読むルール。読み込みの失敗を設定エラーにするため、カーネルに渡す前に読む
