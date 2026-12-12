@@ -13,7 +13,12 @@
         "loanword-suggest": true,
         "vague-wording": true,
         "redundant-expression": true,
-        "negation-repetition": true
+        "negation-repetition": true,
+        "emoji-prohibited": true,
+        "dash-decoration": true,
+        "dash-insertion": true,
+        "dash-list-ending": true,
+        "trailing-colon": true
       }
     },
     "github": {
@@ -30,7 +35,12 @@
         "loanword-suggest": true,
         "vague-wording": true,
         "redundant-expression": true,
-        "negation-repetition": true
+        "negation-repetition": true,
+        "emoji-prohibited": true,
+        "dash-decoration": true,
+        "dash-insertion": true,
+        "dash-list-ending": true,
+        "trailing-colon": true
       }
     },
     "document": {
@@ -46,7 +56,12 @@
         "loanword-suggest": true,
         "vague-wording": true,
         "redundant-expression": true,
-        "negation-repetition": true
+        "negation-repetition": true,
+        "emoji-prohibited": true,
+        "dash-decoration": true,
+        "dash-insertion": true,
+        "dash-list-ending": true,
+        "trailing-colon": true
       }
     }
   }

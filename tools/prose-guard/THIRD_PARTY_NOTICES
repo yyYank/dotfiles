@@ -1,4 +1,4 @@
-prose-guard の dict/loanwords.toml には、次のソフトウェアの語リストを元にした語が含まれる。
+prose-guard の dict/loanwords.toml と src/rules には、次のソフトウェアの語リストや判定パターンを元にした部分が含まれる。
 
 --------------------------------------------------------------------------------
 coji/natural-japanese
