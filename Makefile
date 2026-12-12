@@ -34,7 +34,8 @@ codex:
 	read answer; \
 	case "$$answer" in yes) ;; *) echo "Canceled."; exit 1 ;; esac; \
 	cp -f "$(CODEX_SRC)/AGENTS.md" "$(CODEX_SRC)/hooks.json" "$(CODEX_DST)/"; \
-	pnpm --dir "$(PROSE_GUARD)" install --frozen-lockfile --silent; \
+	mise trust "$(PROSE_GUARD)/mise.toml"; \
+	mise -C "$(PROSE_GUARD)" exec -- pnpm --dir "$(PROSE_GUARD)" install --frozen-lockfile --silent; \
 	mkdir -p "$(CODEX_DST)/bin"; \
 	ln -sfn "$(PROSE_GUARD)/bin/prose-guard" "$(CODEX_DST)/bin/prose-guard"; \
 	if [ -d "$(CODEX_SRC)/rules" ]; then cp -R "$(CODEX_SRC)/rules/." "$(CODEX_DST)/rules/"; fi; \
@@ -107,7 +108,8 @@ claude:
 	if [ -d "$(CLAUDE_SRC)/hooks" ]; then cp -R "$(CLAUDE_SRC)/hooks/." "$(CLAUDE_DST)/hooks/"; fi; \
 	if [ -d "$(CLAUDE_SRC)/rules" ]; then cp -R "$(CLAUDE_SRC)/rules/." "$(CLAUDE_DST)/rules/"; fi; \
 	if [ -d "$(CLAUDE_SRC)/skills" ]; then cp -R "$(CLAUDE_SRC)/skills/." "$(CLAUDE_DST)/skills/"; fi; \
-	pnpm --dir "$(PROSE_GUARD)" install --frozen-lockfile --silent; \
+	mise trust "$(PROSE_GUARD)/mise.toml"; \
+	mise -C "$(PROSE_GUARD)" exec -- pnpm --dir "$(PROSE_GUARD)" install --frozen-lockfile --silent; \
 	mkdir -p "$(CLAUDE_DST)/bin"; \
 	ln -sfn "$(PROSE_GUARD)/bin/prose-guard" "$(CLAUDE_DST)/bin/prose-guard"; \
 	echo "Deployed Claude config to $(CLAUDE_DST)"; \

@@ -7,4 +7,8 @@ while [ -L "$self" ]; do
   case "$link" in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
 done
 root=$(cd "$(dirname "$self")/.." && pwd)
-exec node --disable-warning=ExperimentalWarning "$root/src/cli.ts" "$@"
+if ! command -v mise >/dev/null 2>&1; then
+  echo "prose-guard: mise が見つかりません。mise で Node を用意してください ($root/mise.toml)" >&2
+  exit 1
+fi
+exec mise -C "$root" exec -- node --disable-warning=ExperimentalWarning "$root/src/cli.ts" "$@"
