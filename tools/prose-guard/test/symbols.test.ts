@@ -58,6 +58,8 @@ describe("行末のコロン", () => {
 
   it("コードの末尾、:::、URL で始まる行は検出しない", async () => {
     expect(await diag("次を実行する `foo:`")).toEqual([]);
+    // 行末がインラインコードなら、その前のコロンは行末ではない
+    expect(await diag("- 例: `[[deny]] cmd = \"gh\"`")).toEqual([]);
     expect(await diag(":::")).toEqual([]);
     expect(await diag("http://localhost:")).toEqual([]);
   });

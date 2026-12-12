@@ -6,7 +6,7 @@ import { isInside } from "./sentences.ts";
 
 export type VisibleLine = { node: TxtNode; text: string; start: number };
 
-// 段落と見出しの行。インラインコードは空白で伏せる。引用の中と表は対象外
+// 段落と見出しの行。インラインコードは「x」で伏せる（空白だと行末の判定でその前の文字が行末になる）。引用の中と表は対象外
 export function collectLines(context: TextlintRuleContext, onDone: (lines: VisibleLine[]) => void) {
   const { Syntax, getSource } = context;
   const lines: VisibleLine[] = [];
@@ -17,7 +17,7 @@ export function collectLines(context: TextlintRuleContext, onDone: (lines: Visib
     const mask = (n: TxtNode) => {
       if (n.type === "Code") {
         const [s, e] = [n.range[0] - base, n.range[1] - base];
-        text = text.slice(0, s) + text.slice(s, e).replace(/[^\n]/g, " ") + text.slice(e);
+        text = text.slice(0, s) + text.slice(s, e).replace(/[^\n]/g, "x") + text.slice(e);
       }
       for (const c of (n as TxtParentNode).children ?? []) mask(c);
     };
