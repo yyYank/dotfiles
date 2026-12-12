@@ -1,0 +1,220 @@
+// Package rules は TOML に書いたルールで、構文解析したコマンドを判定する。
+// 静的に読めない語（変数、コマンド置換など）は、どの条件にも当たるものとして扱い、止める側で判定する。
+package rules
+
+import (
+	_ "embed"
+	"fmt"
+	"path"
+	"regexp"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+	"github.com/yyYank/dotfiles/tools/cmd-guard/internal/shell"
+)
+
+//go:embed rules.toml
+var bundled []byte
+
+type Rule struct {
+	ID         string   `toml:"id"`
+	Set        string   `toml:"set"`
+	Cmd        string   `toml:"cmd"`
+	Sub        []string `toml:"sub"`
+	SubNot     []string `toml:"sub_not"`
+	Sub2       []string `toml:"sub2"`
+	Sub2Not    []string `toml:"sub2_not"`
+	AnyFlag    []string `toml:"any_flag"`
+	AnyArg     []string `toml:"any_arg"`
+	RawPattern string   `toml:"raw_pattern"`
+	UnlessFlag []string `toml:"unless_flag"`
+	Predicate  string   `toml:"predicate"`
+	Message    string   `toml:"message"`
+
+	raw *regexp.Regexp
+}
+
+type RuleSet struct {
+	Rules []*Rule `toml:"rule"`
+}
+
+type Violation struct {
+	Rule    *Rule
+	Command shell.Command
+}
+
+var predicates = map[string]func(args []shell.Token) bool{
+	"gh-api-write": ghAPIWrite,
+}
+
+// Default は同梱の rules.toml を読む
+func Default() (*RuleSet, error) { return Parse(bundled) }
+
+// Parse は TOML のルールを読み、書き方の誤りをエラーにする
+func Parse(data []byte) (*RuleSet, error) {
+	var rs RuleSet
+	md, err := toml.Decode(string(data), &rs)
+	if err != nil {
+		return nil, fmt.Errorf("ルールの TOML を読めません: %w", err)
+	}
+	if keys := md.Undecoded(); len(keys) > 0 {
+		return nil, fmt.Errorf("ルールに知らないキーがあります: %v", keys)
+	}
+	for i, r := range rs.Rules {
+		if r.ID == "" || r.Cmd == "" || r.Message == "" {
+			return nil, fmt.Errorf("%d 件目のルールに id・cmd・message が必要です", i+1)
+		}
+		if r.Set != "always" && r.Set != "permit" {
+			return nil, fmt.Errorf("ルール %s の set は always か permit にしてください", r.ID)
+		}
+		if r.Predicate != "" && predicates[r.Predicate] == nil {
+			return nil, fmt.Errorf("ルール %s の predicate %q は知りません", r.ID, r.Predicate)
+		}
+		if r.RawPattern != "" {
+			if r.raw, err = regexp.Compile(r.RawPattern); err != nil {
+				return nil, fmt.Errorf("ルール %s の raw_pattern が正規表現として読めません: %w", r.ID, err)
+			}
+		}
+	}
+	return &rs, nil
+}
+
+// Check は src を構文解析し、set のルールに当たったものを返す。構文として読めなければエラーを返す
+func (rs *RuleSet) Check(set, src string) ([]Violation, error) {
+	cmds, err := shell.Extract(src)
+	if err != nil {
+		return nil, err
+	}
+	var out []Violation
+	for _, c := range cmds {
+		for _, r := range rs.Rules {
+			if r.Set == set && r.matches(c) {
+				out = append(out, Violation{Rule: r, Command: c})
+			}
+		}
+	}
+	return out, nil
+}
+
+func (r *Rule) matches(c shell.Command) bool {
+	if !c.Name.Dynamic && path.Base(c.Name.Value) != r.Cmd {
+		return false
+	}
+	var pos []shell.Token
+	for _, a := range c.Args {
+		if a.Dynamic || !strings.HasPrefix(a.Value, "-") {
+			pos = append(pos, a)
+		}
+	}
+	at := func(i int) (shell.Token, bool) {
+		if i < len(pos) {
+			return pos[i], true
+		}
+		return shell.Token{}, false
+	}
+	if p, ok := at(0); len(r.Sub) > 0 && !(ok && (p.Dynamic || contains(r.Sub, p.Value))) {
+		return false
+	}
+	if p, ok := at(0); len(r.SubNot) > 0 && !(ok && (p.Dynamic || !contains(r.SubNot, p.Value))) {
+		return false
+	}
+	if p, ok := at(1); len(r.Sub2) > 0 && !(ok && (p.Dynamic || contains(r.Sub2, p.Value))) {
+		return false
+	}
+	if p, ok := at(1); len(r.Sub2Not) > 0 && ok && !p.Dynamic && contains(r.Sub2Not, p.Value) {
+		return false
+	}
+	if len(r.AnyFlag) > 0 && !anyArg(c.Args, func(a string) bool { return hasFlag(a, r.AnyFlag) }) {
+		return false
+	}
+	if len(r.AnyArg) > 0 && !anyArg(c.Args, func(a string) bool { return contains(r.AnyArg, a) }) {
+		return false
+	}
+	if r.raw != nil && !r.raw.MatchString(c.Raw) {
+		return false
+	}
+	for _, a := range c.Args {
+		if !a.Dynamic && contains(r.UnlessFlag, a.Value) {
+			return false
+		}
+	}
+	if r.Predicate != "" && !predicates[r.Predicate](c.Args) {
+		return false
+	}
+	return true
+}
+
+// anyArg は、静的に読めない引数があるか、test に当たる引数があれば true
+func anyArg(args []shell.Token, test func(string) bool) bool {
+	for _, a := range args {
+		if a.Dynamic || test(a.Value) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasFlag は arg が flags のどれかか。長いフラグは --x=値 にも、1字の短いフラグは -xyz のまとめた形にも当たる
+func hasFlag(arg string, flags []string) bool {
+	for _, f := range flags {
+		switch {
+		case arg == f:
+			return true
+		case strings.HasPrefix(f, "--") && strings.HasPrefix(arg, f+"="):
+			return true
+		case len(f) == 2 && f[0] == '-' && len(arg) > 2 && arg[0] == '-' && arg[1] != '-' && strings.ContainsRune(arg[1:], rune(f[1])):
+			return true
+		}
+	}
+	return false
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// ghAPIWrite は gh api が GET 以外を送るか。gh は -f/-F/--input があると、-X GET の指定がない限り POST にする。
+// graphql は常に POST なので、query に mutation があれば書き込みとする
+func ghAPIWrite(args []shell.Token) bool {
+	method := ""
+	hasFields, graphql := false, false
+	for i, a := range args {
+		if a.Dynamic {
+			return true
+		}
+		v := a.Value
+		switch {
+		case v == "-X" || v == "--method":
+			if i+1 >= len(args) || args[i+1].Dynamic {
+				return true
+			}
+			method = strings.ToUpper(args[i+1].Value)
+		case strings.HasPrefix(v, "--method="):
+			method = strings.ToUpper(strings.TrimPrefix(v, "--method="))
+		case strings.HasPrefix(v, "-X") && len(v) > 2:
+			method = strings.ToUpper(v[2:])
+		case v == "-f" || v == "-F" || v == "--field" || v == "--raw-field" || v == "--input" ||
+			strings.HasPrefix(v, "--field=") || strings.HasPrefix(v, "--raw-field=") || strings.HasPrefix(v, "--input="):
+			hasFields = true
+		case v == "graphql":
+			graphql = true
+		}
+	}
+	if graphql {
+		for _, a := range args {
+			if strings.Contains(strings.ToLower(a.Value), "mutation") {
+				return true
+			}
+		}
+		return false
+	}
+	if method != "" {
+		return method != "GET"
+	}
+	return hasFields
+}

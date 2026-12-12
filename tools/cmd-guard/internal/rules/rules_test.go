@@ -1,0 +1,125 @@
+package rules
+
+import (
+	"reflect"
+	"testing"
+)
+
+// 同梱のルールで src を判定し、当たったルールの ID を返す
+func ids(t *testing.T, set, src string) []string {
+	t.Helper()
+	rs, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	vs, err := rs.Check(set, src)
+	if err != nil {
+		t.Fatalf("Check(%q) error: %v", src, err)
+	}
+	out := []string{}
+	for _, v := range vs {
+		out = append(out, v.Rule.ID)
+	}
+	return out
+}
+
+func TestAlwaysRules(t *testing.T) {
+	cases := []struct {
+		src  string
+		want []string
+	}{
+		// 破壊的な git 操作は、許可の有無に関係なく止める
+		{"git reset --hard HEAD~1", []string{"git-reset-hard"}},
+		{"git push --force origin main", []string{"git-force-push"}},
+		// フラグの順番を入れ替えても止める
+		{"git push origin main -f", []string{"git-force-push"}},
+		{"git -C ../repo push --force-with-lease", []string{"git-force-push"}},
+		{"git branch -D feature", []string{"git-branch-force-delete"}},
+		{"git clean -fd", []string{"git-clean-force"}},
+		{"git worktree remove ../wt", []string{"git-worktree-remove"}},
+		{"git checkout -- .", []string{"git-checkout-dot"}},
+		// bash -c や変数で包んでも止める
+		{`bash -c 'git reset --hard'`, []string{"git-reset-hard"}},
+		// クォートのない変数は「push -f」のように複数の語に展開され得るので、サブコマンドにもフラグにも当たる
+		{"git $SUB --hard", []string{"git-reset-hard", "git-force-push", "git-branch-force-delete", "git-clean-force", "git-checkout-dot"}},
+		// commit メッセージに Claude 系の文言があれば止める（ヒアドキュメントも見る）
+		{"git commit -m 'Co-Authored-By: Claude'", []string{"commit-attribution"}},
+		{"git commit -F - <<'EOF'\nGenerated with Claude Code\nEOF", []string{"commit-attribution"}},
+		// 破壊的でない操作と、文字列に語が入っているだけのコマンドは止めない
+		{"git push origin main", nil},
+		{"grep -rn 'reset --hard' hooks", nil},
+		{"git commit -m 'fix' && cat CLAUDE.md", nil},
+	}
+	for _, c := range cases {
+		got := ids(t, "always", c.src)
+		want := c.want
+		if want == nil {
+			want = []string{}
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%q = %v, want %v", c.src, got, want)
+		}
+	}
+}
+
+func TestPermitRules(t *testing.T) {
+	cases := []struct {
+		src  string
+		want []string
+	}{
+		// gh の読み取り系は通す
+		{"gh pr list", nil},
+		{"gh pr view 12 --json title", nil},
+		{"gh auth status", nil},
+		{"gh --version", nil},
+		{"gh pr create --help", nil},
+		// gh の書き込み系は止める
+		{"gh pr create --title x", []string{"gh-write"}},
+		{"gh auth login", []string{"gh-auth-write"}},
+		// gh api は GET だけ通す
+		{"gh api repos/o/r/pulls", nil},
+		{"gh api -X GET search/issues -f q=x", nil},
+		{"gh api repos/o/r/issues -f title=x", []string{"gh-api-write"}},
+		{"gh api --method DELETE repos/o/r", []string{"gh-api-write"}},
+		{"gh api graphql -f query='query { viewer { login } }'", nil},
+		{"gh api graphql -f query='mutation { x }'", []string{"gh-api-write"}},
+		// git の書き込み系は止め、読み取り系は通す
+		{"git status && git log --oneline", nil},
+		{"git commit -m x", []string{"git-write"}},
+		{"git stash", []string{"git-stash-write"}},
+		{"git stash list", nil},
+		{"git branch -m old new", []string{"git-branch-write"}},
+		{"git branch", nil},
+		{"git remote add origin x", []string{"git-remote-write"}},
+		{"git remote -v", nil},
+		// 引数に gh や git が入っているだけのコマンドは止めない
+		{"grep -rn gh claude/hooks", nil},
+		{"rg 'git push' docs", nil},
+	}
+	for _, c := range cases {
+		got := ids(t, "permit", c.src)
+		want := c.want
+		if want == nil {
+			want = []string{}
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%q = %v, want %v", c.src, got, want)
+		}
+	}
+}
+
+func TestParseErrorIsError(t *testing.T) {
+	// 構文として読めないコマンドはエラーにする（呼び出し側で拒否する）
+	rs, _ := Default()
+	if _, err := rs.Check("permit", "git push 'x"); err == nil {
+		t.Error("構文エラーがエラーになっていない")
+	}
+}
+
+func TestLoadRejectsUnknownPredicate(t *testing.T) {
+	// 知らない predicate を書いた TOML は読み込みエラーにする
+	_, err := Parse([]byte("[[rule]]\nid = \"x\"\nset = \"always\"\ncmd = \"git\"\npredicate = \"nope\"\nmessage = \"m\"\n"))
+	if err == nil {
+		t.Error("未知の predicate がエラーになっていない")
+	}
+}

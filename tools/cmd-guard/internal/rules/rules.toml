@@ -1,0 +1,134 @@
+# cmd-guard の同梱ルール。コマンドを構文解析し、実行される各コマンドの名前と引数で判定する。
+#
+# set = "always": 許可の有無に関係なく止める（block-dangerous-git.sh が使う）
+# set = "permit": 直近のユーザー発言に許可が無い間だけ止める（bash-permit-gate.sh が使う）
+#
+# 条件はすべて満たしたときに当たる。位置引数は「-」で始まらない引数で、変数などの静的に読めない語は
+# どの条件にも当たるものとして扱う（読めないものは止める側で判定する）。
+#   cmd         コマンド名
+#   sub         1つ目の位置引数がこのどれか
+#   sub_not     1つ目の位置引数があり、このどれでもない
+#   sub2        2つ目の位置引数がこのどれか
+#   sub2_not    2つ目の位置引数がない、またはこのどれでもない
+#   any_flag    このどれかのフラグがある（-f は -fd のようなまとめた短いフラグにも当たる）
+#   any_arg     このどれかと同じ引数がある
+#   raw_pattern コマンドの文（ヒアドキュメントの本文を含む）がこの正規表現に当たる
+#   unless_flag このどれかのフラグがあれば当たらない
+#   predicate   組み込みの判定（gh-api-write）
+
+# ---- always ----
+
+[[rule]]
+id = "git-reset-hard"
+set = "always"
+cmd = "git"
+sub = ["reset"]
+any_flag = ["--hard"]
+message = "ブロック: reset --hard (破壊的操作)"
+
+[[rule]]
+id = "git-force-push"
+set = "always"
+cmd = "git"
+sub = ["push"]
+any_flag = ["--force", "--force-with-lease", "-f"]
+message = "ブロック: force push"
+
+[[rule]]
+id = "git-branch-force-delete"
+set = "always"
+cmd = "git"
+sub = ["branch"]
+any_flag = ["-D"]
+message = "ブロック: branch -D (強制削除)"
+
+[[rule]]
+id = "git-clean-force"
+set = "always"
+cmd = "git"
+sub = ["clean"]
+any_flag = ["-f", "--force"]
+message = "ブロック: clean -f (未追跡ファイル削除)"
+
+[[rule]]
+id = "git-worktree-remove"
+set = "always"
+cmd = "git"
+sub = ["worktree"]
+sub2 = ["remove"]
+message = "ブロック: worktree remove"
+
+[[rule]]
+id = "git-checkout-dot"
+set = "always"
+cmd = "git"
+sub = ["checkout"]
+any_arg = ["."]
+message = "ブロック: checkout . (変更破棄)"
+
+[[rule]]
+id = "commit-attribution"
+set = "always"
+cmd = "git"
+sub = ["commit"]
+raw_pattern = "(?i)claude|anthropic|co-authored-by|generated with"
+message = "ブロック: commit に Claude/Anthropic 系の文言を含めることは禁止されています。"
+
+# ---- permit ----
+
+[[rule]]
+id = "gh-write"
+set = "permit"
+cmd = "gh"
+sub_not = ["api", "auth", "help"]
+sub2_not = ["list", "view", "status", "diff", "checks"]
+unless_flag = ["--help", "-h", "--version"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため gh の書き込み系コマンドは実行できない。内容を提示して許可を求めること。"
+
+[[rule]]
+id = "gh-auth-write"
+set = "permit"
+cmd = "gh"
+sub = ["auth"]
+sub2_not = ["status"]
+unless_flag = ["--help", "-h"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため gh auth の変更は実行できない。"
+
+[[rule]]
+id = "gh-api-write"
+set = "permit"
+cmd = "gh"
+sub = ["api"]
+predicate = "gh-api-write"
+message = "直近のユーザー発言に「y / ok / 許可」が無いため gh api の書き込み（GET 以外、-f/-F/--input、graphql の mutation）は実行できない。"
+
+[[rule]]
+id = "git-write"
+set = "permit"
+cmd = "git"
+sub = ["commit", "push", "merge", "rebase", "cherry-pick", "revert", "am", "apply", "reset", "restore", "switch", "checkout", "clean", "mv", "filter-branch", "update-ref", "symbolic-ref", "gc", "prune", "tag"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため git の書き込み系コマンドは実行できません。内容を提示して「許可をいただけますか？」依頼をお願いします。"
+
+[[rule]]
+id = "git-stash-write"
+set = "permit"
+cmd = "git"
+sub = ["stash"]
+sub2_not = ["list", "show"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため git stash の書き込み系は実行できません。"
+
+[[rule]]
+id = "git-branch-write"
+set = "permit"
+cmd = "git"
+sub = ["branch"]
+any_flag = ["-d", "-D", "-m", "-M", "--delete", "--move"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため git branch の変更操作は実行できません。"
+
+[[rule]]
+id = "git-remote-write"
+set = "permit"
+cmd = "git"
+sub = ["remote"]
+sub2 = ["add", "remove", "rm", "rename", "set-url"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため git remote の変更操作は実行できません。"
