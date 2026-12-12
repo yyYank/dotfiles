@@ -6,6 +6,7 @@ CLAUDE_SRC := $(REPO_ROOT)/claude
 CODEX_DST := $(HOME)/.codex
 CLAUDE_DST := $(HOME)/.claude
 PROSE_GUARD := $(REPO_ROOT)/tools/prose-guard
+CMD_GUARD := $(REPO_ROOT)/tools/cmd-guard
 
 deploy: $(filter codex claude,$(MAKECMDGOALS))
 	@if [ -z "$(filter codex claude,$(MAKECMDGOALS))" ]; then \
@@ -99,10 +100,15 @@ claude:
 	if [ -s "$$warn" ]; then echo "!! 配置先の方が新しいファイルが $$(wc -l < "$$warn" | tr -d " ") 件。上書きで失われます"; fi; \
 	rm -f "$$warn"; \
 	echo "  リンク bin/prose-guard -> $(PROSE_GUARD)/bin/prose-guard (pnpm install も実行)"; \
+	echo "  ビルド bin/cmd-guard <- $(CMD_GUARD) (go build)"; \
 	echo "(全文 diff: make deploy claude DIFF=1)"; \
 	printf "Proceed with deploy to $(CLAUDE_DST)? [yes/no] "; \
 	read answer; \
 	case "$$answer" in yes) ;; *) echo "Canceled."; exit 1 ;; esac; \
+	echo "  cmd-guard をビルド（フックより先。失敗したら配置しない）"; \
+	mkdir -p "$(CLAUDE_DST)/bin"; \
+	mise trust "$(CMD_GUARD)/mise.toml"; \
+	mise -C "$(CMD_GUARD)" exec -- go -C "$(CMD_GUARD)" build -o "$(CLAUDE_DST)/bin/cmd-guard" .; \
 	cp -f "$(CLAUDE_SRC)/CLAUDE.md" "$(CLAUDE_SRC)/settings.json" "$(CLAUDE_SRC)/statusline-command.sh" "$(CLAUDE_SRC)/guardrail_prompt.txt" "$(CLAUDE_SRC)/response-format.toml" "$(CLAUDE_DST)/"; \
 	if [ -d "$(CLAUDE_SRC)/commands" ]; then cp -R "$(CLAUDE_SRC)/commands/." "$(CLAUDE_DST)/commands/"; fi; \
 	if [ -d "$(CLAUDE_SRC)/hooks" ]; then cp -R "$(CLAUDE_SRC)/hooks/." "$(CLAUDE_DST)/hooks/"; fi; \
