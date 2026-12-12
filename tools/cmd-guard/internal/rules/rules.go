@@ -17,19 +17,19 @@ import (
 var bundled []byte
 
 type Rule struct {
-	ID         string   `toml:"id"`
-	Set        string   `toml:"set"`
-	Cmd        string   `toml:"cmd"`
-	Sub        []string `toml:"sub"`
-	SubNot     []string `toml:"sub_not"`
-	Sub2       []string `toml:"sub2"`
-	Sub2Not    []string `toml:"sub2_not"`
-	AnyFlag    []string `toml:"any_flag"`
-	AnyArg     []string `toml:"any_arg"`
-	RawPattern string   `toml:"raw_pattern"`
-	UnlessFlag []string `toml:"unless_flag"`
-	Predicate  string   `toml:"predicate"`
-	Message    string   `toml:"message"`
+	ID            string   `toml:"id"`
+	Set           string   `toml:"set"`
+	Cmd           string   `toml:"cmd"`
+	Subcommand    []string `toml:"subcommand"`
+	SubcommandNot []string `toml:"subcommand_not"`
+	Action        []string `toml:"action"`
+	ActionNot     []string `toml:"action_not"`
+	AnyFlag       []string `toml:"any_flag"`
+	AnyArg        []string `toml:"any_arg"`
+	RawPattern    string   `toml:"raw_pattern"`
+	UnlessFlag    []string `toml:"unless_flag"`
+	Predicate     string   `toml:"predicate"`
+	Message       string   `toml:"message"`
 
 	raw *regexp.Regexp
 }
@@ -112,16 +112,16 @@ func (r *Rule) matches(c shell.Command) bool {
 		}
 		return shell.Token{}, false
 	}
-	if p, ok := at(0); len(r.Sub) > 0 && !(ok && (p.Dynamic || contains(r.Sub, p.Value))) {
+	if p, ok := at(0); len(r.Subcommand) > 0 && !(ok && (p.Dynamic || contains(r.Subcommand, p.Value))) {
 		return false
 	}
-	if p, ok := at(0); len(r.SubNot) > 0 && !(ok && (p.Dynamic || !contains(r.SubNot, p.Value))) {
+	if p, ok := at(0); len(r.SubcommandNot) > 0 && !(ok && (p.Dynamic || !contains(r.SubcommandNot, p.Value))) {
 		return false
 	}
-	if p, ok := at(1); len(r.Sub2) > 0 && !(ok && (p.Dynamic || contains(r.Sub2, p.Value))) {
+	if p, ok := at(1); len(r.Action) > 0 && !(ok && (p.Dynamic || contains(r.Action, p.Value))) {
 		return false
 	}
-	if p, ok := at(1); len(r.Sub2Not) > 0 && ok && !p.Dynamic && contains(r.Sub2Not, p.Value) {
+	if p, ok := at(1); len(r.ActionNot) > 0 && ok && !p.Dynamic && contains(r.ActionNot, p.Value) {
 		return false
 	}
 	if len(r.AnyFlag) > 0 && !anyArg(c.Args, func(a string) bool { return hasFlag(a, r.AnyFlag) }) {
