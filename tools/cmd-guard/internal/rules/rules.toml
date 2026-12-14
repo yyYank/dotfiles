@@ -13,7 +13,7 @@
 #   any_flag       このどれかのフラグがある（-f は -fd のようなまとめた短いフラグにも当たる）
 #   any_arg        このどれかと同じ引数がある
 #   raw_pattern    コマンドの文（ヒアドキュメントの本文を含む）がこの正規表現に当たる
-#   unless_flag    このどれかのフラグがあれば当たらない
+#   unless_flag    このどれかのフラグがあれば当たらない（--repo は --repo=値 にも当たる）
 #   predicate      組み込みの判定（gh-api-write）
 
 # ---- always ----
@@ -73,6 +73,15 @@ cmd = "git"
 subcommand = ["commit"]
 raw_pattern = "(?i)claude|anthropic|co-authored-by|generated with"
 message = "ブロック: commit に Claude/Anthropic 系の文言を含めることは禁止されています。"
+
+[[rule]]
+id = "gh-create-without-repo"
+set = "always"
+cmd = "gh"
+subcommand = ["issue", "pr"]
+action = ["create"]
+unless_flag = ["--repo", "-R"]
+message = "ブロック: gh issue/pr create は --repo <owner/repo> で起票先を指定してください（未指定だとカレントディレクトリの remote に投稿されます）。"
 
 # ---- permit ----
 

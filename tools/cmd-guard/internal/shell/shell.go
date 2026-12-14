@@ -3,6 +3,7 @@
 package shell
 
 import (
+	"path"
 	"strings"
 
 	"mvdan.cc/sh/v3/syntax"
@@ -143,12 +144,15 @@ var wrapperValueFlags = map[string]map[string]bool{
 	"nice":    {"-n": true},
 	"xargs":   {"-I": true, "-n": true, "-P": true, "-L": true, "-d": true, "-E": true, "-s": true, "-a": true},
 	"timeout": {"-s": true, "-k": true, "--signal": true, "--kill-after": true},
+	// prose-guard gh <gh の引数> は本文を検査してから gh を実行する
+	"prose-guard": {},
 }
 
-// unwrap は env、sudo、xargs などのラッパーを外し、実際に実行されるコマンドからの語を返す
+// unwrap は env、sudo、xargs などのラッパーを外し、実際に実行されるコマンドからの語を返す。
+// ラッパーはパスで呼んでも外す（~/.claude/bin/prose-guard など）
 func unwrap(words []Token) []Token {
 	for len(words) > 0 && !words[0].Dynamic {
-		name := words[0].Value
+		name := path.Base(words[0].Value)
 		valueFlags, ok := wrapperValueFlags[name]
 		if !ok {
 			return words

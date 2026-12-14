@@ -134,7 +134,7 @@ func (r *Rule) matches(c shell.Command) bool {
 		return false
 	}
 	for _, a := range c.Args {
-		if !a.Dynamic && contains(r.UnlessFlag, a.Value) {
+		if !a.Dynamic && hasUnlessFlag(a.Value, r.UnlessFlag) {
 			return false
 		}
 	}
@@ -163,6 +163,17 @@ func hasFlag(arg string, flags []string) bool {
 		case strings.HasPrefix(f, "--") && strings.HasPrefix(arg, f+"="):
 			return true
 		case len(f) == 2 && f[0] == '-' && len(arg) > 2 && arg[0] == '-' && arg[1] != '-' && strings.ContainsRune(arg[1:], rune(f[1])):
+			return true
+		}
+	}
+	return false
+}
+
+// hasUnlessFlag は arg が flags のどれかか。長いフラグは --x=値 にも当たる。
+// 短いフラグのまとめた形には当てない（-R値 の値に h があるだけで -h 扱いになり、止めるべきものを通すため）
+func hasUnlessFlag(arg string, flags []string) bool {
+	for _, f := range flags {
+		if arg == f || (strings.HasPrefix(f, "--") && strings.HasPrefix(arg, f+"=")) {
 			return true
 		}
 	}

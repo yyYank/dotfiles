@@ -45,6 +45,17 @@ func TestAlwaysRules(t *testing.T) {
 		// commit メッセージに Claude 系の文言があれば止める（ヒアドキュメントも見る）
 		{"git commit -m 'Co-Authored-By: Claude'", []string{"commit-attribution"}},
 		{"git commit -F - <<'EOF'\nGenerated with Claude Code\nEOF", []string{"commit-attribution"}},
+		// 起票先を --repo / -R で指定しない issue / PR の作成は止める（カレントディレクトリの remote に投稿されるため）
+		{"gh issue create --title x", []string{"gh-create-without-repo"}},
+		{"gh pr create --title x", []string{"gh-create-without-repo"}},
+		{"~/.claude/bin/prose-guard gh issue create --title x", []string{"gh-create-without-repo"}},
+		{"prose-guard gh pr create -t x", []string{"gh-create-without-repo"}},
+		// 起票先を指定していれば止めない
+		{"gh issue create --repo o/r --title x", nil},
+		{"gh issue create --repo=o/r --title x", nil},
+		{"gh pr create -R o/r --title x", nil},
+		{"prose-guard gh issue create --repo o/r --title x", nil},
+		{"gh issue list", nil},
 		// 破壊的でない操作と、文字列に語が入っているだけのコマンドは止めない
 		{"git push origin main", nil},
 		{"grep -rn 'reset --hard' hooks", nil},
