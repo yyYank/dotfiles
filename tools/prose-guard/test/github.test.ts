@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -10,11 +10,13 @@ const dir = mkdtempSync(join(tmpdir(), "prose-guard-gh-"));
 const fakeGh = join(dir, "gh");
 const argsLog = join(dir, "args.json");
 const stdinLog = join(dir, "stdin.txt");
+const cwdLog = join(dir, "cwd.txt");
 writeFileSync(
   fakeGh,
   `#!/usr/bin/env node
 const fs = require("node:fs");
 fs.writeFileSync(${JSON.stringify(argsLog)}, JSON.stringify(process.argv.slice(2)));
+fs.writeFileSync(${JSON.stringify(cwdLog)}, process.cwd());
 if (process.env.FAKE_GH_READ_STDIN) fs.writeFileSync(${JSON.stringify(stdinLog)}, fs.readFileSync(0, "utf8"));
 process.exit(Number(process.env.FAKE_GH_EXIT || 0));
 `,
@@ -102,6 +104,12 @@ describe("prose-guard gh", () => {
   it("gh の終了コードを伝播する", async () => {
     expect((await gh(["pr", "create", "-t", "T", "-b", "変更しました。"], { exit: 4 })).code).toBe(4);
     expect((await gh(["pr", "view", "1"], { exit: 3 })).code).toBe(3);
+  });
+
+  it("PROSE_GUARD_CWD があれば gh をそのディレクトリで動かす（起動スクリプトが移る前の場所。gh は起票先をここの remote で決める）", async () => {
+    const r = await run(["gh", "pr", "view", "1"], { env: { PROSE_GUARD_GH_BIN: fakeGh, PROSE_GUARD_CWD: dir } });
+    expect(r.code).toBe(0);
+    expect(realpathSync(readFileSync(cwdLog, "utf8"))).toBe(realpathSync(dir));
   });
 
   it("gh が無ければ終了コード2", async () => {

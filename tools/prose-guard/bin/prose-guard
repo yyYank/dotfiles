@@ -11,4 +11,7 @@ if ! command -v mise >/dev/null 2>&1; then
   echo "prose-guard: mise が見つかりません。mise で Node を用意してください ($root/mise.toml)" >&2
   exit 1
 fi
+# mise -C で作業ディレクトリが移るため、呼ばれた場所を渡しておく（gh はここで動かす）
+PROSE_GUARD_CWD=$(pwd)
+export PROSE_GUARD_CWD
 exec mise -C "$root" exec -- node --disable-warning=ExperimentalWarning "$root/src/cli.ts" "$@"

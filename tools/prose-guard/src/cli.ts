@@ -108,11 +108,13 @@ async function runGh(argv: string[], io: Io): Promise<number> {
       return EXIT.violation;
     }
   }
-  // シェルを介さず引数配列をそのまま渡す
+  // シェルを介さず引数配列をそのまま渡す。gh は --repo が無いとカレントディレクトリの remote に投稿するため、
+  // 起動スクリプトが mise -C で移る前の場所（PROSE_GUARD_CWD）で動かす
   const res = spawnSync(gh, argv, {
     stdio: stdinBody === undefined ? "inherit" : ["pipe", "inherit", "inherit"],
     input: stdinBody,
     env: io.env,
+    cwd: io.env.PROSE_GUARD_CWD || undefined,
   });
   if (res.error) {
     io.stderr(`prose-guard: gh を実行できません: ${res.error.message}\n`);
