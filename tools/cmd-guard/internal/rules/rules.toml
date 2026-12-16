@@ -14,7 +14,7 @@
 #   any_arg        このどれかと同じ引数がある
 #   raw_pattern    コマンドの文（ヒアドキュメントの本文を含む）がこの正規表現に当たる
 #   unless_flag    このどれかのフラグがあれば当たらない（--repo は --repo=値 にも当たる）
-#   predicate      組み込みの判定（gh-api-write）
+#   predicate      組み込みの判定（gh-api-write、git-push-no-refspec、git-push-protected、git-push-plus-refspec）
 
 # ---- always ----
 
@@ -33,6 +33,30 @@ cmd = "git"
 subcommand = ["push"]
 any_flag = ["--force", "--force-with-lease", "-f"]
 message = "ブロック: force push"
+
+[[rule]]
+id = "git-push-no-refspec"
+set = "always"
+cmd = "git"
+subcommand = ["push"]
+predicate = "git-push-no-refspec"
+message = "ブロック: リモートとブランチを明記していない push（git push origin <ブランチ名> の形で書く）"
+
+[[rule]]
+id = "git-push-protected"
+set = "always"
+cmd = "git"
+subcommand = ["push"]
+predicate = "git-push-protected"
+message = "ブロック: main / master 宛ての push（HEAD・ワイルドカード・--all・--mirror も、送り先を判定できないため止める）"
+
+[[rule]]
+id = "git-push-plus-refspec"
+set = "always"
+cmd = "git"
+subcommand = ["push"]
+predicate = "git-push-plus-refspec"
+message = "ブロック: + 付きの refspec による force push"
 
 [[rule]]
 id = "git-branch-force-delete"

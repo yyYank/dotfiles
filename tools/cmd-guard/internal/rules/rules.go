@@ -44,7 +44,10 @@ type Violation struct {
 }
 
 var predicates = map[string]func(args []shell.Token) bool{
-	"gh-api-write": ghAPIWrite,
+	"gh-api-write":          ghAPIWrite,
+	"git-push-no-refspec":   gitPushNoRefspec,
+	"git-push-protected":    gitPushProtected,
+	"git-push-plus-refspec": gitPushPlusRefspec,
 }
 
 // Default は同梱の rules.toml を読む
@@ -228,4 +231,97 @@ func ghAPIWrite(args []shell.Token) bool {
 		return method != "GET"
 	}
 	return hasFields
+}
+
+// 値を取る git push のフラグ
+var pushValueFlags = map[string]bool{"-o": true, "--push-option": true, "--repo": true, "--receive-pack": true, "--exec": true}
+
+// ブランチをまとめて送る git push のフラグ
+var pushAllFlags = []string{"--all", "--branches", "--mirror"}
+
+// 直接 push させないブランチ
+var protectedBranches = []string{"main", "master"}
+
+// pushArgs は git push の引数をフラグと refspec に分ける（リモートは捨てる）。静的に読めない引数があれば ok は false
+func pushArgs(args []shell.Token) (flags, refspecs []string, ok bool) {
+	seenPush, seenRemote := false, false
+	for i := 0; i < len(args); i++ {
+		if args[i].Dynamic {
+			return nil, nil, false
+		}
+		v := args[i].Value
+		switch {
+		case strings.HasPrefix(v, "-"):
+			if seenPush {
+				flags = append(flags, v)
+				if pushValueFlags[v] {
+					i++
+				}
+			}
+		case !seenPush:
+			seenPush = true
+		case !seenRemote:
+			seenRemote = true
+		default:
+			refspecs = append(refspecs, v)
+		}
+	}
+	return flags, refspecs, true
+}
+
+// gitPushNoRefspec は git push がリモートとブランチを明記していないか。
+// 明記しない push の送り先は現在のブランチと設定で決まり、引数からは判定できない。タグだけを送る --tags は除く
+func gitPushNoRefspec(args []shell.Token) bool {
+	flags, refspecs, ok := pushArgs(args)
+	if !ok {
+		return true
+	}
+	if len(refspecs) > 0 {
+		return false
+	}
+	for _, f := range flags {
+		if hasFlag(f, pushAllFlags) || f == "--tags" {
+			return false
+		}
+	}
+	return true
+}
+
+// gitPushProtected は git push の送り先に protectedBranches が入り得るか。
+// HEAD・ワイルドカード・ブランチをまとめて送るフラグは、送り先を判定できないので入り得るものとする
+func gitPushProtected(args []shell.Token) bool {
+	flags, refspecs, ok := pushArgs(args)
+	if !ok {
+		return true
+	}
+	for _, f := range flags {
+		if hasFlag(f, pushAllFlags) {
+			return true
+		}
+	}
+	for _, r := range refspecs {
+		dst := strings.TrimPrefix(r, "+")
+		if i := strings.LastIndex(dst, ":"); i >= 0 {
+			dst = dst[i+1:]
+		}
+		dst = strings.TrimPrefix(dst, "refs/heads/")
+		if dst == "" || dst == "HEAD" || dst == "@" || strings.Contains(dst, "*") || contains(protectedBranches, dst) {
+			return true
+		}
+	}
+	return false
+}
+
+// gitPushPlusRefspec は git push に + 付きの refspec があるか。+ は --force と同じく送り先を上書きする
+func gitPushPlusRefspec(args []shell.Token) bool {
+	_, refspecs, ok := pushArgs(args)
+	if !ok {
+		return true
+	}
+	for _, r := range refspecs {
+		if strings.HasPrefix(r, "+") {
+			return true
+		}
+	}
+	return false
 }

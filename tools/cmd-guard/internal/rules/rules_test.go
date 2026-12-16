@@ -30,10 +30,10 @@ func TestAlwaysRules(t *testing.T) {
 	}{
 		// 破壊的な git 操作は、許可の有無に関係なく止める
 		{"git reset --hard HEAD~1", []string{"git-reset-hard"}},
-		{"git push --force origin main", []string{"git-force-push"}},
+		{"git push --force origin feature/x", []string{"git-force-push"}},
 		// フラグの順番を入れ替えても止める
-		{"git push origin main -f", []string{"git-force-push"}},
-		{"git -C ../repo push --force-with-lease", []string{"git-force-push"}},
+		{"git push origin feature/x -f", []string{"git-force-push"}},
+		{"git -C ../repo push --force-with-lease origin feature/x", []string{"git-force-push"}},
 		{"git branch -D feature", []string{"git-branch-force-delete"}},
 		{"git clean -fd", []string{"git-clean-force"}},
 		{"git worktree remove ../wt", []string{"git-worktree-remove"}},
@@ -41,7 +41,7 @@ func TestAlwaysRules(t *testing.T) {
 		// bash -c や変数で包んでも止める
 		{`bash -c 'git reset --hard'`, []string{"git-reset-hard"}},
 		// クォートのない変数は「push -f」のように複数の語に展開され得るので、サブコマンドにもフラグにも当たる
-		{"git $SUB --hard", []string{"git-reset-hard", "git-force-push", "git-branch-force-delete", "git-clean-force", "git-checkout-dot"}},
+		{"git $SUB --hard", []string{"git-reset-hard", "git-force-push", "git-push-no-refspec", "git-push-protected", "git-push-plus-refspec", "git-branch-force-delete", "git-clean-force", "git-checkout-dot"}},
 		// commit メッセージに Claude 系の文言があれば止める（ヒアドキュメントも見る）
 		{"git commit -m 'Co-Authored-By: Claude'", []string{"commit-attribution"}},
 		{"git commit -F - <<'EOF'\nGenerated with Claude Code\nEOF", []string{"commit-attribution"}},
@@ -57,9 +57,61 @@ func TestAlwaysRules(t *testing.T) {
 		{"prose-guard gh issue create --repo o/r --title x", nil},
 		{"gh issue list", nil},
 		// 破壊的でない操作と、文字列に語が入っているだけのコマンドは止めない
-		{"git push origin main", nil},
+		{"git push origin feature/x", nil},
 		{"grep -rn 'reset --hard' hooks", nil},
 		{"git commit -m 'fix' && cat CLAUDE.md", nil},
+	}
+	for _, c := range cases {
+		got := ids(t, "always", c.src)
+		want := c.want
+		if want == nil {
+			want = []string{}
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%q = %v, want %v", c.src, got, want)
+		}
+	}
+}
+
+func TestPushRules(t *testing.T) {
+	cases := []struct {
+		src  string
+		want []string
+	}{
+		// リモートとブランチを明記しない push は止める（送り先が現在のブランチと設定で決まり、判定できないため）
+		{"git push", []string{"git-push-no-refspec"}},
+		{"git push origin", []string{"git-push-no-refspec"}},
+		{"git push -u origin", []string{"git-push-no-refspec"}},
+		// main / master 宛ての push は、書き方を変えても止める
+		{"git push origin main", []string{"git-push-protected"}},
+		{"git push origin master", []string{"git-push-protected"}},
+		{"git push origin HEAD:main", []string{"git-push-protected"}},
+		{"git push origin feature/x:refs/heads/main", []string{"git-push-protected"}},
+		{"git push origin refs/heads/master", []string{"git-push-protected"}},
+		{"git -C ../repo push origin main", []string{"git-push-protected"}},
+		// main / master を消す push も止める
+		{"git push origin :main", []string{"git-push-protected"}},
+		{"git push origin --delete main", []string{"git-push-protected"}},
+		// 送り先に main / master が入り得る書き方は止める
+		{"git push origin HEAD", []string{"git-push-protected"}},
+		{"git push --all origin", []string{"git-push-protected"}},
+		{"git push --mirror origin", []string{"git-push-protected"}},
+		{"git push origin 'refs/heads/*:refs/heads/*'", []string{"git-push-protected"}},
+		// + 付きの refspec は force push と同じなので止める
+		{"git push origin +feature/x", []string{"git-push-plus-refspec"}},
+		{"git push origin +main", []string{"git-push-protected", "git-push-plus-refspec"}},
+		// 静的に読めない引数は、どの条件にも当たるものとして止める
+		{"git push origin $BRANCH", []string{"git-force-push", "git-push-no-refspec", "git-push-protected", "git-push-plus-refspec"}},
+		// ブランチ名を明記した push は止めない
+		{"git push origin feature/x", nil},
+		{"git push -u origin feature/x", nil},
+		{"git push origin feature/x:feature/x", nil},
+		{"git push origin HEAD:feature/x", nil},
+		{"git push origin feature/main-fix", nil},
+		// 値を取るフラグの値をリモートと取り違えない
+		{"git push -o ci.skip origin feature/x", nil},
+		// タグだけの push は止めない
+		{"git push origin --tags", nil},
 	}
 	for _, c := range cases {
 		got := ids(t, "always", c.src)
