@@ -27,7 +27,6 @@
       "Bash(gh workflow run*)",
       "Bash(gh run rerun*)",
       "Bash(rm -rf *)",
-      "Bash(git push *)",
       "Bash(git push --force*)",
       "Bash(git rebase *)",
       "Bash(git reset --hard*)",
