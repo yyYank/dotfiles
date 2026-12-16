@@ -1,6 +1,9 @@
 #!/bin/bash
 # PreToolUse(Edit|Write|NotebookEdit): 直近のユーザー発言に「許可」が無ければ編集を機械的にdenyする。
 
+# CLAUDE_GUARD_MODE=auto で起動したセッション（定期実行など）では、ユーザーの返事を待たない
+[ "$CLAUDE_GUARD_MODE" = "auto" ] && exit 0
+
 input=$(cat)
 # フラグは session 単位(permit-flag.sh と対応)
 sid=$(printf '%s' "$input" | jq -r '.session_id // "unknown"')

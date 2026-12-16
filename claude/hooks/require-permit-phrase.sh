@@ -2,6 +2,9 @@
 # Stop hook: 許可を求める応答は固定文「許可いただけますか？ (y/n)」で聞かせる。
 # 許可要求と見なせる言い回しがあるのに固定文を欠く場合は decision:block で書き直させる。
 
+# CLAUDE_GUARD_MODE=auto で起動したセッション（定期実行など）では、ユーザーの返事を待たない
+[ "$CLAUDE_GUARD_MODE" = "auto" ] && exit 0
+
 input=$(cat)
 
 # 書き直しループ防止

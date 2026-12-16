@@ -3,6 +3,9 @@
 # 「なし」以外で申告した状態でのツール実行を deny する。
 # 「申告したら質問して停止し、ユーザーの回答を待つ」を機械的に強制する。
 
+# CLAUDE_GUARD_MODE=auto で起動したセッション（定期実行など）では、ユーザーの返事を待たない
+[ "$CLAUDE_GUARD_MODE" = "auto" ] && exit 0
+
 source ~/.claude/hooks/lib/response-format.sh
 
 input=$(cat)

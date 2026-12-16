@@ -3,6 +3,9 @@
 # 機械的に deny する（edit-permit-gate.sh と同じフラグを共有。読み取り系は許可不要）。
 # 書き込み系かどうかは cmd-guard（tools/cmd-guard）がコマンドを構文解析し、rules.toml の set = "permit" のルールで判定する。
 
+# CLAUDE_GUARD_MODE=auto で起動したセッション（定期実行など）では、ユーザーの返事を待たない
+[ "$CLAUDE_GUARD_MODE" = "auto" ] && exit 0
+
 input=$(cat)
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 [ -z "$cmd" ] && exit 0
