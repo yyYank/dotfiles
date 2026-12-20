@@ -158,6 +158,30 @@ func TestPermitRules(t *testing.T) {
 		// 引数に gh や git が入っているだけのコマンドは止めない
 		{"grep -rn gh claude/hooks", nil},
 		{"rg 'git push' docs", nil},
+		// リダイレクトでのファイル書き込みは止める（/dev/null と fd の複製は通す）
+		{"gh pr view 1 > /tmp/body.md", []string{"write-redirect"}},
+		{"cat <<'EOF' > a.md\nx\nEOF", []string{"write-redirect"}},
+		{"git log 2>/dev/null | head", nil},
+		{"ls 2>&1", nil},
+		// sed と perl はその場での書き換えだけ止める
+		{"sed -n 1,10p f", nil},
+		{"sed -i '' 's/a/b/' f", []string{"sed-in-place"}},
+		{"sed -i.bak 's/a/b/' f", []string{"sed-in-place"}},
+		{"sed --in-place 's/a/b/' f", []string{"sed-in-place"}},
+		{"perl -pi -e 's/a/b/' f", []string{"perl-in-place"}},
+		// ファイルを書き換えるコマンドは止める
+		{"echo x | tee f", []string{"tee"}},
+		{"cp a b", []string{"cp"}},
+		{"mv a b", []string{"mv"}},
+		{"rm f", []string{"rm"}},
+		// python と node は、バージョンとヘルプの表示以外を止める（-c、-e、スクリプト、標準入力のどれでも書き込めるため）
+		{"python3 -c 'print(1)'", []string{"python3"}},
+		{"python3 script.py", []string{"python3"}},
+		{"python3 - <<'EOF'\nopen('f','w')\nEOF", []string{"python3"}},
+		{"python -c 'x'", []string{"python"}},
+		{"node -e 'x'", []string{"node"}},
+		{"python3 --version", nil},
+		{"node --version", nil},
 	}
 	for _, c := range cases {
 		got := ids(t, "permit", c.src)

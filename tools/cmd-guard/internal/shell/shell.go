@@ -15,11 +15,13 @@ type Token struct {
 	Dynamic bool
 }
 
-// Command は実行される1つのコマンド。Raw は解析した文字列全体（ヒアドキュメントの本文を含む）
+// Command は実行される1つのコマンド。Raw は解析した文字列全体（ヒアドキュメントの本文を含む）。
+// Writes はリダイレクトで書き込むファイル（囲む文のリダイレクトも含む）
 type Command struct {
-	Name Token
-	Args []Token
-	Raw  string
+	Name   Token
+	Args   []Token
+	Raw    string
+	Writes []Token
 }
 
 // bash -c のように、引数の文字列をスクリプトとして実行するシェル
@@ -41,6 +43,12 @@ func Extract(src string) ([]Command, error) {
 			return true
 		}
 		stack = append(stack, node)
+		// コマンドのない書き込み（> f だけの文）は、何もしないコマンド : として取り出す
+		if stmt, ok := node.(*syntax.Stmt); ok && stmt.Cmd == nil && walkErr == nil {
+			if writes := writesOf(stack); len(writes) > 0 {
+				out = append(out, Command{Name: Token{Value: ":"}, Raw: stmtRaw(src, stack), Writes: writes})
+			}
+		}
 		call, ok := node.(*syntax.CallExpr)
 		if !ok || len(call.Args) == 0 || walkErr != nil {
 			return walkErr == nil
@@ -49,7 +57,7 @@ func Extract(src string) ([]Command, error) {
 		for i, w := range call.Args {
 			words[i] = wordToken(w)
 		}
-		cmds, err := expand(words, stmtRaw(src, stack))
+		cmds, err := expand(words, stmtRaw(src, stack), writesOf(stack))
 		if err != nil {
 			walkErr = err
 			return false
@@ -80,8 +88,49 @@ func stmtRaw(src string, stack []syntax.Node) string {
 	return src
 }
 
-// expand はラッパーを外し、bash -c と eval の中身を解析する
-func expand(words []Token, raw string) ([]Command, error) {
+// writesOf は、コマンドを囲む各文のリダイレクトのうち、ファイルに書き込むものの書き込み先を返す
+func writesOf(stack []syntax.Node) []Token {
+	var out []Token
+	for _, n := range stack {
+		stmt, ok := n.(*syntax.Stmt)
+		if !ok {
+			continue
+		}
+		for _, r := range stmt.Redirs {
+			if t, ok := writeTarget(r); ok {
+				out = append(out, t)
+			}
+		}
+	}
+	return out
+}
+
+// 書き込んでもファイルが変わらない書き込み先
+var harmlessTargets = map[string]bool{"/dev/null": true, "/dev/stdout": true, "/dev/stderr": true, "/dev/tty": true}
+
+// writeTarget は、r がファイルへの書き込みならその書き込み先を返す
+func writeTarget(r *syntax.Redirect) (Token, bool) {
+	switch r.Op {
+	case syntax.RdrOut, syntax.AppOut, syntax.RdrInOut, syntax.RdrClob, syntax.AppClob,
+		syntax.RdrAll, syntax.RdrAllClob, syntax.AppAll, syntax.AppAllClob:
+	case syntax.DplOut:
+		// >&2 や >&- はファイル記述子の複製と close。>& file はファイルへの書き込み
+		t := wordToken(r.Word)
+		if !t.Dynamic && (t.Value == "-" || strings.Trim(t.Value, "0123456789-") == "") {
+			return Token{}, false
+		}
+	default:
+		return Token{}, false
+	}
+	t := wordToken(r.Word)
+	if !t.Dynamic && harmlessTargets[t.Value] {
+		return Token{}, false
+	}
+	return t, true
+}
+
+// expand はラッパーを外し、bash -c と eval の中身を解析する。writes は囲む文のリダイレクトの書き込み先
+func expand(words []Token, raw string, writes []Token) ([]Command, error) {
 	words = unwrap(words)
 	if len(words) == 0 {
 		return nil, nil
@@ -91,15 +140,20 @@ func expand(words []Token, raw string) ([]Command, error) {
 		script, ok, found := scriptOf(name.Value, words[1:])
 		if found {
 			if !ok {
-				return []Command{{Name: Token{Dynamic: true}, Raw: raw}}, nil
+				return []Command{{Name: Token{Dynamic: true}, Raw: raw, Writes: writes}}, nil
 			}
-			return Extract(script)
+			cmds, err := Extract(script)
+			// bash -c '...' > f の書き込みは、中の各コマンドの書き込みにする
+			for i := range cmds {
+				cmds[i].Writes = append(cmds[i].Writes, writes...)
+			}
+			return cmds, err
 		}
 	}
 	if !name.Dynamic && name.Value == "git" {
 		words = append([]Token{name}, stripGitGlobals(words[1:])...)
 	}
-	return []Command{{Name: words[0], Args: words[1:], Raw: raw}}, nil
+	return []Command{{Name: words[0], Args: words[1:], Raw: raw, Writes: writes}}, nil
 }
 
 // scriptOf は bash -c の文字列か eval の引数を返す。found はスクリプトを渡す形か、ok は静的に読めるか

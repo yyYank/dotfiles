@@ -27,6 +27,7 @@ type Rule struct {
 	AnyFlag       []string `toml:"any_flag"`
 	AnyArg        []string `toml:"any_arg"`
 	RawPattern    string   `toml:"raw_pattern"`
+	RedirectWrite bool     `toml:"redirect_write"`
 	UnlessFlag    []string `toml:"unless_flag"`
 	Predicate     string   `toml:"predicate"`
 	Message       string   `toml:"message"`
@@ -100,7 +101,10 @@ func (rs *RuleSet) Check(set, src string) ([]Violation, error) {
 }
 
 func (r *Rule) matches(c shell.Command) bool {
-	if !c.Name.Dynamic && path.Base(c.Name.Value) != r.Cmd {
+	if r.Cmd != "*" && !c.Name.Dynamic && path.Base(c.Name.Value) != r.Cmd {
+		return false
+	}
+	if r.RedirectWrite && len(c.Writes) == 0 {
 		return false
 	}
 	var pos []shell.Token

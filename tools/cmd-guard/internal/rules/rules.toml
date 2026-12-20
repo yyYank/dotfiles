@@ -5,7 +5,7 @@
 #
 # 条件はすべて満たしたときに当たる。位置引数は「-」で始まらない引数で、変数などの静的に読めない語は
 # どの条件にも当たるものとして扱う（読めないものは止める側で判定する）。
-#   cmd         コマンド名
+#   cmd         コマンド名（"*" はどのコマンドにも当たる）
 #   subcommand     サブコマンド（1つ目の位置引数）がこのどれか
 #   subcommand_not サブコマンドがあり、このどれでもない
 #   action         サブコマンドの操作（2つ目の位置引数。git remote add の add）がこのどれか
@@ -13,6 +13,7 @@
 #   any_flag       このどれかのフラグがある（-f は -fd のようなまとめた短いフラグにも当たる）
 #   any_arg        このどれかと同じ引数がある
 #   raw_pattern    コマンドの文（ヒアドキュメントの本文を含む）がこの正規表現に当たる
+#   redirect_write true ならリダイレクト（> や >>）でファイルに書き込む（/dev/null とファイル記述子の複製は除く）
 #   unless_flag    このどれかのフラグがあれば当たらない（--repo は --repo=値 にも当たる）
 #   predicate      組み込みの判定（gh-api-write、git-push-no-refspec、git-push-protected、git-push-plus-refspec）
 
@@ -165,3 +166,73 @@ cmd = "git"
 subcommand = ["remote"]
 action = ["add", "remove", "rm", "rename", "set-url"]
 message = "直近のユーザー発言に「y / ok / 許可」が無いため git remote の変更操作は実行できません。"
+
+# ---- permit: ファイルの書き換え ----
+# python3 や sed などで、編集ツールの許可ゲートを通らずにファイルを書き換えられないようにする
+
+[[rule]]
+id = "write-redirect"
+set = "permit"
+cmd = "*"
+redirect_write = true
+message = "直近のユーザー発言に「y / ok / 許可」が無いため、リダイレクト（> や >>）でのファイル書き込みは実行できません。"
+
+[[rule]]
+id = "sed-in-place"
+set = "permit"
+cmd = "sed"
+any_flag = ["-i", "--in-place"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため sed -i でのファイル書き換えは実行できません。"
+
+[[rule]]
+id = "perl-in-place"
+set = "permit"
+cmd = "perl"
+any_flag = ["-i"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため perl -i でのファイル書き換えは実行できません。"
+
+[[rule]]
+id = "tee"
+set = "permit"
+cmd = "tee"
+message = "直近のユーザー発言に「y / ok / 許可」が無いため tee でのファイル書き込みは実行できません。"
+
+[[rule]]
+id = "cp"
+set = "permit"
+cmd = "cp"
+message = "直近のユーザー発言に「y / ok / 許可」が無いため cp は実行できません。"
+
+[[rule]]
+id = "mv"
+set = "permit"
+cmd = "mv"
+message = "直近のユーザー発言に「y / ok / 許可」が無いため mv は実行できません。"
+
+[[rule]]
+id = "rm"
+set = "permit"
+cmd = "rm"
+message = "直近のユーザー発言に「y / ok / 許可」が無いため rm は実行できません。"
+
+# -c、-e、スクリプト、標準入力のどれでもファイルを書き換えられるので、バージョンとヘルプの表示以外を止める
+[[rule]]
+id = "python3"
+set = "permit"
+cmd = "python3"
+unless_flag = ["--version", "-V", "--help", "-h"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため python3 は実行できません。"
+
+[[rule]]
+id = "python"
+set = "permit"
+cmd = "python"
+unless_flag = ["--version", "-V", "--help", "-h"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため python は実行できません。"
+
+[[rule]]
+id = "node"
+set = "permit"
+cmd = "node"
+unless_flag = ["--version", "-v", "--help", "-h"]
+message = "直近のユーザー発言に「y / ok / 許可」が無いため node は実行できません。"
