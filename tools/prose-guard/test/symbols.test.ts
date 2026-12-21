@@ -18,6 +18,11 @@ describe("絵文字", () => {
     expect(await diag("`✅` を出力する。")).toEqual([]);
     expect(await diag("© 2026 Example™")).toEqual([]);
   });
+
+  it("許可している絵文字（👉、🤖）は検出しない", async () => {
+    expect(await diag("👉 詳細は PR を参照")).toEqual([]);
+    expect(await diag("🤖 Generated with Claude Code")).toEqual([]);
+  });
 });
 
 describe("ダッシュ", () => {

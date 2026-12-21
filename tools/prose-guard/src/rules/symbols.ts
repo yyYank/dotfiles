@@ -38,6 +38,8 @@ export function collectLines(context: TextlintRuleContext, onDone: (lines: Visib
 }
 
 const EMOJI_RE = /\p{Regional_Indicator}{2}|[0-9#*]️?⃣|\p{Extended_Pictographic}️|\p{Emoji_Presentation}/gu;
+// 指し示しと PR 本文の署名行に使う絵文字は許可する
+const ALLOWED_EMOJIS = new Set(["👉", "🤖"]);
 
 export const emojiProhibited: TextlintRuleModule = (context) => {
   const { Syntax, RuleError, report, locator, getSource } = context;
@@ -45,6 +47,7 @@ export const emojiProhibited: TextlintRuleModule = (context) => {
     [Syntax.Str](node: TxtNode) {
       if (isInside(node, "BlockQuote")) return;
       for (const m of getSource(node).matchAll(EMOJI_RE)) {
+        if (ALLOWED_EMOJIS.has(m[0])) continue;
         const padding = locator.range([m.index!, m.index! + m[0].length]);
         report(node, new RuleError(`絵文字（${m[0]}）は装飾です。意味を担っていなければ削ってください`, { padding }));
       }
